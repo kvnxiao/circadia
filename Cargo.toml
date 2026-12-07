@@ -20,8 +20,8 @@ serde_json = "1.0"
 tempfile = "3"
 thiserror = "2.0"
 toml = "1.1"
-win-nightlight-lib = "0.5.0"
-win-nightlight-watch = "0.5.0"
+win-nightlight-lib = "0.6.0"
+win-nightlight-watch = "0.6.0"
 winsafe = { version = "0.0.29", features = ["user", "shell", "advapi", "gdi"] }
 windows = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
 windows-bindgen = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
@@ -38,6 +38,12 @@ windows-sys = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f
 windows-time = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
 windows-version = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
 windows-window = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
+
+[patch.crates-io]
+windows-registry = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
+# Circadia downcasts Night light error sources to its own `windows_result::Error`, which matches only when both resolve to this package.
+windows-result = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
+windows-sys = { git = "https://github.com/microsoft/windows-rs", rev = "446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1" }
 
 [profile.release]
 debug = "line-tables-only"

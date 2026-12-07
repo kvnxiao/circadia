@@ -10,7 +10,7 @@ questions:
   - Can code outside a Reactor component run a short timer on the UI thread?
 observed-in:
   - Windowless Reactor application probe with Win32 timers attached to the UI thread instead of a window, windows-rs dedbc8b, on Windows 11 build 26300.9974, x86_64, on 2026-11-19
-  - microsoft/windows-rs master 446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1 (committed 2026-12-07); source inspection, regenerated Circadia composition bindings, automated workspace checks, the Explorer recovery desktop check with live Night light, and graph desktop checks with a simulated Night light backend on Windows 11 build 26300.9974, x86_64, Rust 1.100.0, on 2026-12-07
+  - microsoft/windows-rs master 446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1 (committed 2026-12-07); source inspection, regenerated Circadia composition bindings, automated workspace checks, the Explorer recovery desktop check with live Night light and win-nightlight-lib and win-nightlight-watch 0.5.0, and graph desktop checks with a simulated Night light backend on Windows 11 build 26300.9974, x86_64, Rust 1.100.0, on 2026-12-07
   - GitHub pull requests microsoft/windows-rs 5433, 5435, 5456, 5461, 5463, 5484, 5503, and 5505, and issues 5323 and 5404, retrieved 2026-12-07
   - microsoft/windows-rs master dedbc8b2efb869cca8bd7e3635668c273a304c8e (committed 2026-11-16); source inspection on 2026-11-16
   - windows-rs runtime type name probes at 27abacf, c0297e5, dca9053, and f37e2f9, and the settings startup failure in a graph desktop check at f37e2f9, on Windows 11 build 26300.9711, x86_64, Rust 1.100.0, on 2026-11-14
@@ -61,7 +61,7 @@ An experimental probe tested Reactor graph editing with fixed Sunrise 06:00, Sun
 
 **Desktop checks at `446e9e3`:**
 
-- `just accept explorer` passes. It runs the lifecycle checks with live Night light, then restarts Explorer once. After the restart, the check verifies one usable tray icon, the tray menu's translated labels, settings activation from the tray, and reapplication of the current Night light temperature, all in the original Circadia process.
+- `just accept explorer` passes with `win-nightlight-lib` and `win-nightlight-watch` 0.5.0. It runs the lifecycle checks with live Night light, then restarts Explorer once. After the restart, the check verifies one usable tray icon, the tray menu's translated labels, settings activation from the tray, and reapplication of the current Night light temperature, all in the original Circadia process.
 - `just measure graph` and its Preview completion check, `just measure graph --completion-only`, pass. Across 15 samples of the time from a temperature edit to the next graph rendering, the largest is 21.211 ms. Together they cover the Wake/Bedtime-only graph after a solar calculation failure and its recovery, Preview motion and progress, resume, Preview completion, Stop, page exit, minimize, and close. Both scenarios open the settings window, including its `TitleBar`, but do not test dragging the window. They use a simulated Night light backend and do not change Night light.
 
 **Not rechecked at `446e9e3`:**
