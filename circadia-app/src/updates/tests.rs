@@ -185,8 +185,54 @@ fn ahead(_: &str) -> io::Result<Comparison> {
     })
 }
 
-#[test]
-fn previews_select_the_newest_source_even_when_older_ci_is_rerun_later() {
+#[test_case(&[], &[200], "00000000000000000000000000000000000000c8", 200; "newest package complete")]
+#[test_case(&[200, 190], &[200, 190, 180], "00000000000000000000000000000000000000b4", 180; "newest packages expired")]
+fn preview_compares_only_the_newest_complete_package_of_twenty_runs(
+    expired: &[u64],
+    expected_requests: &[u64],
+    expected_source: &str,
+    expected_run: u64,
+) {
+    let mut requested = Vec::new();
+    let mut compared = Vec::new();
+    let runs = Runs {
+        workflow_runs: (1..=20)
+            .map(|number| Run {
+                id: number * 10,
+                number,
+                event: "push".into(),
+                conclusion: Some("success".into()),
+                head_branch: "main".into(),
+            })
+            .collect(),
+    };
+    let result = preview_packages(
+        runs,
+        |id| {
+            requested.push(id);
+            Ok(Some(artifact(id, expired.contains(&id))))
+        },
+        |source| {
+            compared.push(source.to_owned());
+            ahead(source)
+        },
+    )
+    .expect("preview metadata");
+    assert_eq!(requested, expected_requests);
+    assert_eq!(compared, [expected_source]);
+    assert_eq!(
+        result,
+        Outcome::Available(format!(
+            "https://github.com/kvnxiao/circadia/actions/runs/{expected_run}"
+        ))
+    );
+}
+
+#[test_case(Relation::Identical; "newest package installed")]
+#[test_case(Relation::Behind; "newer commit installed")]
+fn an_older_run_is_not_offered_when_the_installed_commit_is_not_behind_the_newest_package(
+    status: Relation,
+) {
     let mut requested = Vec::new();
     let result = preview_packages(
         runs(),
@@ -195,28 +241,16 @@ fn previews_select_the_newest_source_even_when_older_ci_is_rerun_later() {
             Ok(Some(artifact(id, false)))
         },
         |source| {
-            Ok(match source {
-                "0000000000000000000000000000000000000078" => Comparison {
-                    status: Relation::Behind,
-                    ahead_by: 0,
-                },
-                "000000000000000000000000000000000000006e" => Comparison {
-                    status: Relation::Ahead,
-                    ahead_by: 2,
-                },
-                _ => Comparison {
-                    status: Relation::Ahead,
-                    ahead_by: 5,
-                },
+            assert_eq!(source, "0000000000000000000000000000000000000078");
+            Ok(Comparison {
+                status,
+                ahead_by: 0,
             })
         },
     )
     .expect("preview metadata");
-    assert_eq!(requested, [120, 110, 100]);
-    assert_eq!(
-        result,
-        Outcome::Available("https://github.com/kvnxiao/circadia/actions/runs/100".into())
-    );
+    assert_eq!(requested, [120]);
+    assert_eq!(result, Outcome::Current);
 }
 
 #[test]
@@ -273,32 +307,6 @@ fn identical_rebuilds_are_current_and_divergent_sources_are_not_offered() {
     )
     .expect("divergent source");
     assert_eq!(result, Outcome::Failed);
-}
-
-#[test]
-fn a_divergent_rerun_does_not_hide_an_available_descendant() {
-    let result = preview_packages(
-        runs(),
-        |id| Ok(Some(artifact(id, false))),
-        |source| {
-            Ok(if source.ends_with("78") {
-                Comparison {
-                    status: Relation::Diverged,
-                    ahead_by: 10,
-                }
-            } else {
-                Comparison {
-                    status: Relation::Ahead,
-                    ahead_by: 2,
-                }
-            })
-        },
-    )
-    .expect("mixed source history");
-    assert_eq!(
-        result,
-        Outcome::Available("https://github.com/kvnxiao/circadia/actions/runs/110".into())
-    );
 }
 
 #[test]
