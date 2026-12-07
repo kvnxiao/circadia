@@ -555,14 +555,14 @@ struct Comparison {
 fn preview_packages(
     mut runs: Runs,
     mut artifacts: impl FnMut(u64) -> io::Result<Option<Artifacts>>,
-    mut compare: impl FnMut(&str) -> io::Result<Comparison>,
+    compare: impl FnOnce(&str) -> io::Result<Comparison>,
 ) -> io::Result<Outcome> {
+    // The main branch ruleset requires linear history and blocks force pushes,
+    // so the newest run with a complete package has the newest packaged source.
+    // A rerun keeps its run number, so rerunning an older run does not place it
+    // before a newer run.
     runs.workflow_runs
         .sort_by_key(|run| std::cmp::Reverse(run.number));
-    let mut inspected = std::collections::BTreeSet::new();
-    let mut newest = None;
-    let mut current = false;
-    let mut diverged = false;
     for run in runs.workflow_runs {
         if run.event != "push"
             || run.conclusion.as_deref() != Some("success")
@@ -575,7 +575,7 @@ fn preview_packages(
             .flat_map(|list| list.artifacts)
             .filter(|artifact| !artifact.expired && artifact.size_in_bytes > 0)
             .collect();
-        for artifact in &packages {
+        let Some(source) = packages.iter().find_map(|artifact| {
             let legacy = artifact
                 .name
                 .strip_prefix("Circadia-windows-x64-unsigned-")
@@ -593,35 +593,22 @@ fn preview_packages(
                             .any(|checksum| checksum.name == format!("{}.sha256", artifact.name))
                 })
                 .map(|(_, source)| source);
-            let Some(source) = legacy.or(separate) else {
-                continue;
-            };
-            if !source.bytes().all(|byte| byte.is_ascii_hexdigit())
-                || !inspected.insert(source.to_owned())
-            {
-                continue;
+            legacy
+                .or(separate)
+                .filter(|source| source.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        }) else {
+            continue;
+        };
+        let relation = compare(source)?;
+        return Ok(match relation.status {
+            Relation::Ahead if relation.ahead_by > 0 => {
+                Outcome::Available(format!("{REPOSITORY}/actions/runs/{}", run.id))
             }
-            let relation = compare(source)?;
-            match relation.status {
-                Relation::Ahead if relation.ahead_by > 0 => {
-                    newest = newest
-                        .filter(|(distance, _)| *distance >= relation.ahead_by)
-                        .or(Some((relation.ahead_by, run.id)));
-                }
-                Relation::Identical | Relation::Behind => current = true,
-                Relation::Diverged | Relation::Ahead => diverged = true,
-            }
-        }
+            Relation::Identical | Relation::Behind => Outcome::Current,
+            Relation::Diverged | Relation::Ahead => Outcome::Failed,
+        });
     }
-    Ok(if let Some((_, id)) = newest {
-        Outcome::Available(format!("{REPOSITORY}/actions/runs/{id}"))
-    } else if diverged {
-        Outcome::Failed
-    } else if current {
-        Outcome::Current
-    } else {
-        Outcome::Unpublished
-    })
+    Ok(Outcome::Unpublished)
 }
 
 #[cfg(test)]
