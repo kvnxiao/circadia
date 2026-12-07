@@ -258,7 +258,7 @@ pub(super) struct TimePicker {
 }
 
 impl TimePicker {
-    fn list(&self, segment: Segment, context: &ViewContext<'_, Self>) -> View {
+    fn list(&self, segment: Segment, context: &ViewContext<Self>) -> View {
         let values = self.layout.values(segment);
         let anchor = index(self.layout.parts(self.selection.anchor), segment);
         let selected = index(self.layout.parts(self.selection.draft), segment);
@@ -294,7 +294,7 @@ impl TimePicker {
             .into()
     }
 
-    fn flyout(&self, context: &ViewContext<'_, Self>) -> Flyout {
+    fn flyout(&self, context: &ViewContext<Self>) -> Flyout {
         let text = &self.input.text;
         bind_text!(fl, text);
         let lists: Vec<View> = self
@@ -381,7 +381,7 @@ impl Component for TimePicker {
         }
     }
 
-    fn view(&self, input: &PickerInput, context: &mut ViewContext<'_, Self>) -> View {
+    fn view(&self, input: &PickerInput, context: &mut ViewContext<Self>) -> View {
         let segments = self.layout.segments(input.minute);
         let cells: Vec<View> = segments
             .iter()

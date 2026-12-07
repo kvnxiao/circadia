@@ -3,8 +3,8 @@ use std::io;
 use std::path::Path;
 use windows_reactor::WindowHandle;
 use windows_reactor::WindowPlacement;
-use windows_sys::Win32::winuser::EVENT_SYSTEM_MINIMIZEEND;
-use windows_sys::Win32::winuser::EVENT_SYSTEM_MINIMIZESTART;
+use windows_sys::Win32::UI::WindowsAndMessaging::EVENT_SYSTEM_MINIMIZEEND;
+use windows_sys::Win32::UI::WindowsAndMessaging::EVENT_SYSTEM_MINIMIZESTART;
 use winsafe::prelude::Handle;
 
 pub(crate) fn initial_placement() -> io::Result<WindowPlacement> {
@@ -72,7 +72,7 @@ pub(crate) fn minimize_events(notify: impl Fn(bool) + 'static) -> io::Result<Win
         EVENT_SYSTEM_MINIMIZESTART..=EVENT_SYSTEM_MINIMIZEEND,
         std::process::id(),
         0,
-        move |event| notify(event.event.cast_signed() == EVENT_SYSTEM_MINIMIZESTART),
+        move |event| notify(event.event == EVENT_SYSTEM_MINIMIZESTART),
     )
 }
 

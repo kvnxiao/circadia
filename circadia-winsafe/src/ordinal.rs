@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 use std::io;
-use windows_sys::Win32::stringapiset::CompareStringOrdinal;
+use windows_sys::Win32::Globalization::CompareStringOrdinal;
 
 /// Compare UTF-16 code units using the operating system's uppercase table.
 ///

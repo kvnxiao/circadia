@@ -1502,7 +1502,11 @@ fn summary_temperatures_follow_merged_event_targets(
     let sunset = bedtime
         .checked_sub(jiff::SignedDuration::from_secs(before_bedtime))
         .expect("Sunset");
-    let local = |instant: jiff::Timestamp| instant.to_zoned(jiff::tz::TimeZone::UTC).datetime();
+    let local = |instant: jiff::Timestamp| {
+        instant
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+            .datetime()
+    };
     schedule.curve = Arc::new(
         crate::Curve::new(
             vec![

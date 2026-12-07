@@ -198,7 +198,7 @@ impl Component for Marker {
         }
     }
 
-    fn view(&self, _: &Input, context: &mut ViewContext<'_, Self>) -> View {
+    fn view(&self, _: &Input, context: &mut ViewContext<Self>) -> View {
         let host = self.host.clone();
         let sender = context.sender();
         context.use_effect_guard("preview-marker-host", (), move || {

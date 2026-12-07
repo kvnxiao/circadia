@@ -1,35 +1,32 @@
-Microsoft.UI.Composition.Compositor
+Microsoft.UI.Composition.Compositor::{}
 Microsoft.UI.Composition.ICompositor::{CreateScalarKeyFrameAnimation, CreateColorBrushWithColor, CreateLinearEasingFunction}
 Microsoft.UI.Composition.ICompositor5::{CreateEllipseGeometry, CreateSpriteShapeWithGeometry}
-Microsoft.UI.Composition.CompositionObject
+Microsoft.UI.Composition.CompositionObject::{}
 Microsoft.UI.Composition.ICompositionObject::{get_Compositor, StartAnimation, StopAnimation}
-Microsoft.UI.Composition.ShapeVisual
+Microsoft.UI.Composition.ShapeVisual::{}
 Microsoft.UI.Composition.IShapeVisual::{get_Shapes}
-Microsoft.UI.Composition.CompositionShapeCollection
-Microsoft.UI.Composition.CompositionShape
+Microsoft.UI.Composition.CompositionShapeCollection::{}
+Microsoft.UI.Composition.CompositionShape::{}
 Microsoft.UI.Composition.ICompositionShape::{put_CenterPoint, put_RotationAngleInDegrees}
-Microsoft.UI.Composition.CompositionEllipseGeometry
+Microsoft.UI.Composition.CompositionEllipseGeometry::{}
 Microsoft.UI.Composition.ICompositionEllipseGeometry::{put_Radius, put_Center}
-Microsoft.UI.Composition.CompositionGeometry
+Microsoft.UI.Composition.CompositionGeometry::{}
 Microsoft.UI.Composition.ICompositionGeometry::{put_TrimStart, put_TrimEnd}
-Microsoft.UI.Composition.CompositionSpriteShape
+Microsoft.UI.Composition.CompositionSpriteShape::{}
 Microsoft.UI.Composition.ICompositionSpriteShape::{put_StrokeBrush, put_StrokeThickness, put_StrokeStartCap, put_StrokeEndCap}
 Microsoft.UI.Composition.CompositionStrokeCap
-Microsoft.UI.Composition.CompositionColorBrush
-Microsoft.UI.Composition.ScalarKeyFrameAnimation
+Microsoft.UI.Composition.CompositionColorBrush::{}
+Microsoft.UI.Composition.ScalarKeyFrameAnimation::{}
 Microsoft.UI.Composition.IScalarKeyFrameAnimation::{InsertKeyFrameWithEasingFunction}
-Microsoft.UI.Composition.KeyFrameAnimation
+Microsoft.UI.Composition.KeyFrameAnimation::{}
 Microsoft.UI.Composition.IKeyFrameAnimation::{put_Duration}
-Microsoft.UI.Composition.CompositionAnimation
-Microsoft.UI.Composition.CompositionEasingFunction
-Microsoft.UI.Composition.LinearEasingFunction
+Microsoft.UI.Composition.CompositionAnimation::{}
+Microsoft.UI.Composition.CompositionEasingFunction::{}
+Microsoft.UI.Composition.LinearEasingFunction::{}
 Windows.UI.Color
-Microsoft.UI.Xaml.Media.CompositionTarget
-Microsoft.UI.Xaml.Media.ICompositionTargetStatics::{add_Rendering, remove_Rendering}
-Microsoft.UI.Xaml.Application
-Microsoft.UI.Xaml.IApplicationStatics::{get_Current}
+Microsoft.UI.Xaml.Media.CompositionTarget::{Rendering}
+Microsoft.UI.Xaml.Application::{Current}
 Microsoft.UI.Xaml.IApplication::{get_Resources}
-Microsoft.UI.Xaml.ResourceDictionary
+Microsoft.UI.Xaml.ResourceDictionary::{}
 Microsoft.UI.Xaml.IResourceDictionary::{get_MergedDictionaries}
-Microsoft.UI.Xaml.Markup.XamlReader
-Microsoft.UI.Xaml.Markup.IXamlReaderStatics::{Load}
+Microsoft.UI.Xaml.Markup.XamlReader::{Load}

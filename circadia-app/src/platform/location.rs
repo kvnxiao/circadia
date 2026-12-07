@@ -75,13 +75,11 @@ impl Drop for Request {
 // the service-disabled error rather than an access denial.
 fn failure(error: &windows::core::Error) -> DiagnosticFailure {
     let code = error.code();
-    let category = if code.0 == windows_sys::Win32::winerror::E_ACCESSDENIED {
+    let category = if code.0 == windows_sys::Win32::Foundation::E_ACCESSDENIED {
         DiagnosticCategory::AccessDenied
     } else if code
-        == windows_result::WIN32_ERROR(
-            windows_sys::Win32::winerror::ERROR_SERVICE_DISABLED.cast_unsigned(),
-        )
-        .to_hresult()
+        == windows_result::WIN32_ERROR(windows_sys::Win32::Foundation::ERROR_SERVICE_DISABLED)
+            .to_hresult()
     {
         DiagnosticCategory::Unavailable
     } else {

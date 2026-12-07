@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::io;
 use std::time::Duration;
 use std::time::Instant;
-use windows_sys::Win32::winternl::SYSTEM_PROCESS_INFORMATION;
-use windows_sys::Win32::winternl::SYSTEM_THREAD_INFORMATION;
+use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
+use windows_sys::Win32::System::WindowsProgramming::SYSTEM_THREAD_INFORMATION;
 
 pub(crate) struct Snapshot {
     pub(crate) at: Instant,

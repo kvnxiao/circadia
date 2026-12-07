@@ -69,7 +69,7 @@ const LEVELS: [Field; 3] = [
     Field::SleepKelvin,
 ];
 
-pub(super) fn view(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vec<View> {
+pub(super) fn view(settings: &Settings, context: &ViewContext<Settings>) -> Vec<View> {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let config = settings.input.model.config();
@@ -455,7 +455,7 @@ fn preview_progress(settings: &Settings, progress: f64) -> View {
     Grid::new().children(layers).into()
 }
 
-fn preview_footer(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn preview_footer(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let (text, region, model) = (
         &settings.input.text,
         &settings.input.region,
@@ -833,7 +833,7 @@ fn summary_view(settings: &Settings, palette: &Palette) -> View {
         .into()
 }
 
-fn status_header(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn status_header(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let (text, region, model) = (
         &settings.input.text,
         &settings.input.region,
@@ -911,7 +911,7 @@ fn status_header(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vi
         .into()
 }
 
-fn status_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn status_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let palette = settings.palette();
     Border::new()
         .background(ThemeBrush::CardBackground)
@@ -933,7 +933,7 @@ fn status_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View
         .into()
 }
 
-fn management_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn management_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let title = fl!("manage-title");
@@ -968,7 +968,7 @@ fn management_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> 
 pub(super) fn consent_dialog(
     text: &Text,
     open: Option<Consent>,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> ContentDialog {
     bind_text!(fl, text);
     let dialog = ContentDialog::new()
@@ -1022,7 +1022,7 @@ fn picker(
     settings: &Settings,
     field: Field,
     id: &'static str,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
@@ -1047,7 +1047,7 @@ fn temperature_card(
     settings: &Settings,
     config: &Config,
     field: Field,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);

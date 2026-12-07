@@ -73,13 +73,13 @@ use windows_reactor::NumberBox;
 use windows_reactor::ScrollViewer;
 use windows_reactor::Slider;
 use windows_reactor::StackPanel;
+use windows_reactor::SystemBackdrop;
 use windows_reactor::ThemeBrush;
 use windows_reactor::Thickness;
 use windows_reactor::TitleBar;
 use windows_reactor::VerticalAlignment;
 use windows_reactor::View;
 use windows_reactor::ViewContext;
-use windows_reactor::WindowBackdrop;
 use windows_reactor::WindowConstraints;
 use windows_reactor::WindowPlacement;
 use windows_reactor::WindowSize;
@@ -937,7 +937,7 @@ impl Settings {
         }
     }
 
-    fn title_bar(&self, context: &ViewContext<'_, Self>) -> View {
+    fn title_bar(&self, context: &ViewContext<Self>) -> View {
         let text = &self.input.text;
         bind_text!(fl, text);
         TitleBar::new()
@@ -1098,7 +1098,7 @@ impl Settings {
         )
     }
 
-    fn banner(banner: Banner, context: &ViewContext<'_, Self>) -> windows_reactor::KeyedView {
+    fn banner(banner: Banner, context: &ViewContext<Self>) -> windows_reactor::KeyedView {
         let actions: Vec<View> = banner
             .actions
             .into_iter()
@@ -1177,7 +1177,7 @@ impl Settings {
             .collect()
     }
 
-    fn number_controls(&self, number: NumberControls<'_>, context: &ViewContext<'_, Self>) -> View {
+    fn number_controls(&self, number: NumberControls<'_>, context: &ViewContext<Self>) -> View {
         let NumberControls {
             field,
             number,
@@ -1275,7 +1275,7 @@ impl Settings {
             .into()
     }
 
-    fn page_content(&self, context: &ViewContext<'_, Self>) -> Vec<View> {
+    fn page_content(&self, context: &ViewContext<Self>) -> Vec<View> {
         match self.page {
             Page::Schedule => schedule::view(self, context),
             Page::Apps => apps::view(self, context),
@@ -1443,7 +1443,7 @@ impl Component for Settings {
         self.request_icons();
     }
 
-    fn view(&self, _: &Input, context: &mut ViewContext<'_, Self>) -> View {
+    fn view(&self, _: &Input, context: &mut ViewContext<Self>) -> View {
         #[cfg(feature = "graph-measurement")]
         crate::activity::record(crate::ActivityEvent::SettingsView);
         let text = Rc::clone(&self.input.text);
@@ -1451,7 +1451,7 @@ impl Component for Settings {
         context.window_title(fl!("app-name"));
         let mut visuals = WindowVisuals::new()
             .theme(WindowTheme::System)
-            .backdrop(WindowBackdrop::Mica)
+            .backdrop(SystemBackdrop::Mica)
             .client_size(1200.0, 1000.0)
             .constraints(WindowConstraints {
                 min_width: Some(640.0),

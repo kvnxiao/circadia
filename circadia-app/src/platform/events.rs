@@ -7,19 +7,19 @@ use std::io;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::Mutex;
-use windows_sys::Win32::winuser::PBT_APMRESUMEAUTOMATIC;
-use windows_sys::Win32::winuser::PBT_APMRESUMESUSPEND;
-use windows_sys::Win32::winuser::PBT_APMSUSPEND;
-use windows_sys::Win32::winuser::WM_CLOSE;
-use windows_sys::Win32::winuser::WM_ENDSESSION;
-use windows_sys::Win32::winuser::WM_POWERBROADCAST;
-use windows_sys::Win32::winuser::WM_QUERYENDSESSION;
-use windows_sys::Win32::winuser::WM_SETTINGCHANGE;
-use windows_sys::Win32::winuser::WM_SYSCOLORCHANGE;
-use windows_sys::Win32::winuser::WM_TIMECHANGE;
-use windows_sys::Win32::winuser::WM_WTSSESSION_CHANGE;
-use windows_sys::Win32::winuser::WTS_SESSION_LOCK;
-use windows_sys::Win32::winuser::WTS_SESSION_UNLOCK;
+use windows_sys::Win32::UI::WindowsAndMessaging::PBT_APMRESUMEAUTOMATIC;
+use windows_sys::Win32::UI::WindowsAndMessaging::PBT_APMRESUMESUSPEND;
+use windows_sys::Win32::UI::WindowsAndMessaging::PBT_APMSUSPEND;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_CLOSE;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_ENDSESSION;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_POWERBROADCAST;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_QUERYENDSESSION;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_SETTINGCHANGE;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_SYSCOLORCHANGE;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_TIMECHANGE;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_WTSSESSION_CHANGE;
+use windows_sys::Win32::UI::WindowsAndMessaging::WTS_SESSION_LOCK;
+use windows_sys::Win32::UI::WindowsAndMessaging::WTS_SESSION_UNLOCK;
 use windows_window::Window;
 use winsafe::HWND;
 
@@ -134,16 +134,16 @@ impl LifecycleWindow {
             .visible(false)
             .quit_on_close(false)
             .on_message(move |_, message, wparam, _| {
-                if message == WM_QUERYENDSESSION.cast_unsigned() {
+                if message == WM_QUERYENDSESSION {
                     return Some(1);
                 }
-                if message == WM_CLOSE.cast_unsigned() {
+                if message == WM_CLOSE {
                     return Some(0);
                 }
-                if message == WM_ENDSESSION.cast_unsigned() && (wparam == 0 || ended) {
+                if message == WM_ENDSESSION && (wparam == 0 || ended) {
                     return Some(0);
                 }
-                if message == WM_ENDSESSION.cast_unsigned() {
+                if message == WM_ENDSESSION {
                     ended = true;
                     shutdown();
                     notify(DesktopEvent::SessionEnded);
@@ -160,7 +160,7 @@ impl LifecycleWindow {
                 }
                 if let Some(event) = event(message, wparam, taskbar) {
                     notify(event);
-                    Some(isize::from(message == WM_POWERBROADCAST.cast_unsigned()))
+                    Some(isize::from(message == WM_POWERBROADCAST))
                 } else {
                     None
                 }
@@ -199,27 +199,23 @@ impl Drop for LifecycleWindow {
 }
 
 fn event(message: u32, wparam: usize, taskbar: u32) -> Option<DesktopEvent> {
-    match message.cast_signed() {
-        other if other == (AppMessage::ActivateSettings as u32).cast_signed() => {
-            Some(DesktopEvent::Activate)
-        }
-        other if other == (AppMessage::WorkerChanged as u32).cast_signed() => {
-            Some(DesktopEvent::WorkerChanged)
-        }
+    match message {
+        other if other == AppMessage::ActivateSettings as u32 => Some(DesktopEvent::Activate),
+        other if other == AppMessage::WorkerChanged as u32 => Some(DesktopEvent::WorkerChanged),
         WM_TIMECHANGE => Some(DesktopEvent::ClockChanged),
         WM_SETTINGCHANGE | WM_SYSCOLORCHANGE => Some(DesktopEvent::SettingsChanged),
-        WM_WTSSESSION_CHANGE => match i32::try_from(wparam).ok()? {
+        WM_WTSSESSION_CHANGE => match u32::try_from(wparam).ok()? {
             WTS_SESSION_LOCK => Some(DesktopEvent::SessionLocked),
             WTS_SESSION_UNLOCK => Some(DesktopEvent::SessionUnlocked),
             _ => None,
         },
-        WM_POWERBROADCAST => match i32::try_from(wparam).ok()? {
+        WM_POWERBROADCAST => match u32::try_from(wparam).ok()? {
             PBT_APMSUSPEND => Some(DesktopEvent::Suspend),
             PBT_APMRESUMEAUTOMATIC => Some(DesktopEvent::AutomaticResume),
             PBT_APMRESUMESUSPEND => Some(DesktopEvent::UserResume),
             _ => None,
         },
-        other if other == taskbar.cast_signed() => Some(DesktopEvent::TaskbarCreated),
+        other if other == taskbar => Some(DesktopEvent::TaskbarCreated),
         _ => None,
     }
 }

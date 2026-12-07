@@ -1,12 +1,12 @@
 //! Read and apply Windows language and regional settings.
 
 use std::io;
-use windows_sys::Win32::datetimeapi::GetTimeFormatEx;
-use windows_sys::Win32::minwinbase::SYSTEMTIME;
-use windows_sys::Win32::winnls::GetLocaleInfoEx;
-use windows_sys::Win32::winnls::GetUserPreferredUILanguages;
-use windows_sys::Win32::winnls::MUI_LANGUAGE_NAME;
-use windows_sys::Win32::winnls::SetProcessPreferredUILanguages;
+use windows_sys::Win32::Foundation::SYSTEMTIME;
+use windows_sys::Win32::Globalization::GetLocaleInfoEx;
+use windows_sys::Win32::Globalization::GetTimeFormatEx;
+use windows_sys::Win32::Globalization::GetUserPreferredUILanguages;
+use windows_sys::Win32::Globalization::MUI_LANGUAGE_NAME;
+use windows_sys::Win32::Globalization::SetProcessPreferredUILanguages;
 
 /// Read the ordered language names for the current user.
 ///
@@ -20,7 +20,7 @@ pub fn preferred_ui_languages() -> io::Result<Vec<String>> {
     // length; both counters are writable.
     let sized = unsafe {
         GetUserPreferredUILanguages(
-            MUI_LANGUAGE_NAME.cast_unsigned(),
+            MUI_LANGUAGE_NAME,
             &raw mut count,
             std::ptr::null_mut(),
             &raw mut length,
@@ -34,7 +34,7 @@ pub fn preferred_ui_languages() -> io::Result<Vec<String>> {
     // that the previous call reported.
     let read = unsafe {
         GetUserPreferredUILanguages(
-            MUI_LANGUAGE_NAME.cast_unsigned(),
+            MUI_LANGUAGE_NAME,
             &raw mut count,
             buffer.as_mut_ptr(),
             &raw mut length,
@@ -60,13 +60,8 @@ pub fn prefer_ui_language(tag: &str) -> io::Result<()> {
     let mut count = 0_u32;
     // SAFETY: The list is double-NUL-terminated and outlives the call, and
     // the count is writable.
-    if unsafe {
-        SetProcessPreferredUILanguages(
-            MUI_LANGUAGE_NAME.cast_unsigned(),
-            list.as_ptr(),
-            &raw mut count,
-        )
-    } == 0
+    if unsafe { SetProcessPreferredUILanguages(MUI_LANGUAGE_NAME, list.as_ptr(), &raw mut count) }
+        == 0
     {
         return Err(io::Error::last_os_error());
     }
@@ -78,19 +73,19 @@ pub fn prefer_ui_language(tag: &str) -> io::Result<()> {
 #[repr(u32)]
 pub enum LocaleField {
     /// Short time pattern.
-    ShortTime = windows_sys::Win32::winnls::LOCALE_SSHORTTIME.cast_unsigned(),
+    ShortTime = windows_sys::Win32::Globalization::LOCALE_SSHORTTIME,
     /// Morning designator.
-    Am = windows_sys::Win32::winnls::LOCALE_S1159.cast_unsigned(),
+    Am = windows_sys::Win32::Globalization::LOCALE_S1159,
     /// Afternoon designator.
-    Pm = windows_sys::Win32::winnls::LOCALE_S2359.cast_unsigned(),
+    Pm = windows_sys::Win32::Globalization::LOCALE_S2359,
     /// Decimal separator.
-    Decimal = windows_sys::Win32::winnls::LOCALE_SDECIMAL.cast_unsigned(),
+    Decimal = windows_sys::Win32::Globalization::LOCALE_SDECIMAL,
     /// Negative sign.
-    NegativeSign = windows_sys::Win32::winnls::LOCALE_SNEGATIVESIGN.cast_unsigned(),
+    NegativeSign = windows_sys::Win32::Globalization::LOCALE_SNEGATIVESIGN,
     /// Leading zero setting.
-    LeadingZero = windows_sys::Win32::winnls::LOCALE_ILZERO.cast_unsigned(),
+    LeadingZero = windows_sys::Win32::Globalization::LOCALE_ILZERO,
     /// Negative number format.
-    NegativeOrder = windows_sys::Win32::winnls::LOCALE_INEGNUMBER.cast_unsigned(),
+    NegativeOrder = windows_sys::Win32::Globalization::LOCALE_INEGNUMBER,
 }
 
 /// Read a text field from the named locale or the user's default locale.

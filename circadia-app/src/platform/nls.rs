@@ -2,7 +2,7 @@ use circadia_winsafe::nls::LocaleField;
 pub(crate) use circadia_winsafe::nls::prefer_ui_language;
 pub(crate) use circadia_winsafe::nls::preferred_ui_languages;
 use std::io;
-use windows_sys::Win32::minwinbase::SYSTEMTIME;
+use windows_sys::Win32::Foundation::SYSTEMTIME;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ClockLayout {

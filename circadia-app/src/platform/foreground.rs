@@ -9,11 +9,11 @@ use std::io;
 use std::path::Path;
 use std::path::PathBuf;
 use std::rc::Rc;
-use windows_sys::Win32::winuser::CHILDID_SELF;
-use windows_sys::Win32::winuser::EVENT_OBJECT_DESTROY;
-use windows_sys::Win32::winuser::EVENT_OBJECT_NAMECHANGE;
-use windows_sys::Win32::winuser::EVENT_SYSTEM_FOREGROUND;
-use windows_sys::Win32::winuser::OBJID_WINDOW;
+use windows_sys::Win32::UI::WindowsAndMessaging::CHILDID_SELF;
+use windows_sys::Win32::UI::WindowsAndMessaging::EVENT_OBJECT_DESTROY;
+use windows_sys::Win32::UI::WindowsAndMessaging::EVENT_OBJECT_NAMECHANGE;
+use windows_sys::Win32::UI::WindowsAndMessaging::EVENT_SYSTEM_FOREGROUND;
+use windows_sys::Win32::UI::WindowsAndMessaging::OBJID_WINDOW;
 use winsafe::HPROCESS;
 use winsafe::HWND;
 use winsafe::co;
@@ -277,7 +277,7 @@ impl<W: PartialEq> Tracking<W> {
         is_window: impl FnOnce(&W) -> bool,
     ) -> bool {
         object == OBJID_WINDOW
-            && child == CHILDID_SELF
+            && child == CHILDID_SELF.cast_signed()
             && self.focused.as_ref().is_some_and(is_window)
     }
 }
@@ -633,8 +633,8 @@ mod tests {
     use super::*;
     use std::cell::Cell;
     use std::collections::BTreeMap;
-    use windows_sys::Win32::winuser::OBJID_CLIENT;
-    use windows_sys::Win32::winuser::OBJID_TITLEBAR;
+    use windows_sys::Win32::UI::WindowsAndMessaging::OBJID_CLIENT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::OBJID_TITLEBAR;
 
     struct Fixture {
         names: BTreeMap<u32, Option<String>>,
@@ -1010,20 +1010,21 @@ mod tests {
     #[test]
     fn destroying_the_focused_window_clears_it_and_notifies() {
         let mut tracking = focused_on(7);
-        assert!(!tracking.destroyed(OBJID_WINDOW, CHILDID_SELF, |focused| *focused == 8));
-        assert!(!tracking.destroyed(OBJID_CLIENT, CHILDID_SELF, |focused| *focused == 7));
+        let child = CHILDID_SELF.cast_signed();
+        assert!(!tracking.destroyed(OBJID_WINDOW, child, |focused| *focused == 8));
+        assert!(!tracking.destroyed(OBJID_CLIENT, child, |focused| *focused == 7));
         assert!(!tracking.destroyed(OBJID_WINDOW, 3, |focused| *focused == 7));
         assert_eq!(tracking.focused, Some(7));
-        assert!(tracking.destroyed(OBJID_WINDOW, CHILDID_SELF, |focused| *focused == 7));
+        assert!(tracking.destroyed(OBJID_WINDOW, child, |focused| *focused == 7));
         assert_eq!(tracking.focused, None);
-        assert!(!tracking.destroyed(OBJID_WINDOW, CHILDID_SELF, |focused| *focused == 7));
+        assert!(!tracking.destroyed(OBJID_WINDOW, child, |focused| *focused == 7));
     }
 
     #[test]
     fn title_events_are_accepted_only_for_the_focused_window_itself() {
         let mut tracking = focused_on(7);
         assert_eq!(tracking.event(Read::Transient), EventChange::Unchanged);
-        let child = CHILDID_SELF;
+        let child = CHILDID_SELF.cast_signed();
         assert!(tracking.is_focused_window(OBJID_WINDOW, child, |focused| *focused == 7));
         assert!(!tracking.is_focused_window(OBJID_WINDOW, child, |focused| *focused == 8));
         assert!(!tracking.is_focused_window(OBJID_TITLEBAR, child, |focused| *focused == 7));

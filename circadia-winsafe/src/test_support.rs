@@ -54,6 +54,11 @@ pub fn raise_native_exception() {
     // be null; the call does not return because no handler
     // continues it.
     unsafe {
-        windows_sys::Win32::errhandlingapi::RaiseException(0xE000_0001, 0, 0, std::ptr::null());
+        windows_sys::Win32::System::Diagnostics::Debug::RaiseException(
+            0xE000_0001,
+            0,
+            0,
+            std::ptr::null(),
+        );
     };
 }

@@ -59,7 +59,7 @@ const SUN_GLYPH: &str = "\u{E706}";
 const ADD_GLYPH: &str = "\u{E710}";
 pub(super) const MINUTE: Duration = Duration::from_mins(1);
 
-pub(super) fn view(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vec<View> {
+pub(super) fn view(settings: &Settings, context: &ViewContext<Settings>) -> Vec<View> {
     let model = &settings.input.model;
     let (text, region) = (&settings.input.text, &settings.input.region);
     bind_text!(fl, text);
@@ -161,7 +161,7 @@ pub(super) fn manual_view(model: &Model, text: &Text, region: &RegionalFormat) -
     }
 }
 
-pub(super) fn manual_button(manual: ManualView, context: &ViewContext<'_, Settings>) -> View {
+pub(super) fn manual_button(manual: ManualView, context: &ViewContext<Settings>) -> View {
     Button::new()
         .is_enabled(manual.enabled)
         .automation_id(automation_id::MANUAL_SUPPRESSION)
@@ -1027,7 +1027,7 @@ fn title_button(
     list: Field,
     id: &str,
     settings: &Settings,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     bind_text!(fl, settings.input.text);
     widgets::icon_button("\u{E71C}", 16.0)
@@ -1051,7 +1051,7 @@ fn remove_button(
         .on_click(remove)
 }
 
-fn recent_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn recent_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let model = &settings.input.model;
     let (text, region) = (&settings.input.text, &settings.input.region);
     bind_text!(fl, text);
@@ -1150,7 +1150,7 @@ fn divided(view: View, divider: bool) -> View {
         .into()
 }
 
-fn list_header(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn list_header(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let count = settings
@@ -1218,7 +1218,7 @@ fn entry_card(row: &EntryRow, settings: &Settings, controls: Vec<View>, id: Stri
         .into()
 }
 
-fn suppression_cards(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vec<View> {
+fn suppression_cards(settings: &Settings, context: &ViewContext<Settings>) -> Vec<View> {
     let model = &settings.input.model;
     let text = &settings.input.text;
     bind_text!(fl, text);
@@ -1260,7 +1260,7 @@ fn suppression_cards(settings: &Settings, context: &ViewContext<'_, Settings>) -
 fn exclusion_row(
     row: &EntryRow,
     settings: &Settings,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> KeyedView {
     let model = &settings.input.model;
     let text = &settings.input.text;
@@ -1296,7 +1296,7 @@ fn exclusion_row(
     )
 }
 
-fn exclusions_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn exclusions_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let model = &settings.input.model;
     let text = &settings.input.text;
     bind_text!(fl, text);
@@ -1448,7 +1448,7 @@ impl Component for Candidate {
         self.focused = focused;
     }
 
-    fn view(&self, input: &Self::Input, context: &mut ViewContext<'_, Self>) -> View {
+    fn view(&self, input: &Self::Input, context: &mut ViewContext<Self>) -> View {
         StackPanel::new()
             .spacing(6.0)
             .margin(Thickness::new(0.0, 4.0, 0.0, 8.0))
@@ -1469,7 +1469,7 @@ impl Component for Candidate {
 
 fn candidate_view(
     settings: &Settings,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
     position: usize,
     row: &DialogRow,
 ) -> KeyedView {
@@ -1533,7 +1533,7 @@ fn candidate_view(
     )
 }
 
-fn add_dialog(settings: &Settings, context: &ViewContext<'_, Settings>) -> ContentDialog {
+fn add_dialog(settings: &Settings, context: &ViewContext<Settings>) -> ContentDialog {
     let model = &settings.input.model;
     let (text, region) = (&settings.input.text, &settings.input.region);
     bind_text!(fl, text);
@@ -1607,7 +1607,7 @@ fn add_dialog(settings: &Settings, context: &ViewContext<'_, Settings>) -> Conte
 fn restriction_fields(
     text: &Text,
     view: &TitleDialogView,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> Vec<View> {
     bind_text!(fl, text);
     let mut field: Vec<View> = vec![
@@ -1645,7 +1645,7 @@ fn restriction_fields(
     field
 }
 
-fn title_dialog(settings: &Settings, context: &ViewContext<'_, Settings>) -> ContentDialog {
+fn title_dialog(settings: &Settings, context: &ViewContext<Settings>) -> ContentDialog {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let dialog = ContentDialog::new()

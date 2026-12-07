@@ -1,5 +1,5 @@
 use std::io;
-use windows_sys::Win32::minwinbase::SYSTEMTIME;
+use windows_sys::Win32::Foundation::SYSTEMTIME;
 use winsafe::HPROCESS;
 use winsafe::HWND;
 use winsafe::co;

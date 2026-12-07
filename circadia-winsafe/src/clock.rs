@@ -1,19 +1,19 @@
 //! Read Windows time-zone rules and boot-relative counters.
 
 use std::io;
-use windows_sys::Win32::powerbase::CallNtPowerInformation;
-use windows_sys::Win32::realtimeapiset::QueryInterruptTimePrecise;
-use windows_sys::Win32::realtimeapiset::QueryUnbiasedInterruptTimePrecise;
-use windows_sys::Win32::timezoneapi::DYNAMIC_TIME_ZONE_INFORMATION;
 #[cfg(feature = "test-fixtures")]
-use windows_sys::Win32::timezoneapi::EnumDynamicTimeZoneInformation;
-use windows_sys::Win32::timezoneapi::GetDynamicTimeZoneInformation;
-use windows_sys::Win32::timezoneapi::GetTimeZoneInformationForYear;
-use windows_sys::Win32::timezoneapi::TIME_ZONE_ID_INVALID;
-use windows_sys::Win32::timezoneapi::TIME_ZONE_INFORMATION;
+use windows_sys::Win32::Foundation::ERROR_NO_MORE_ITEMS;
+use windows_sys::Win32::System::Power::CallNtPowerInformation;
+use windows_sys::Win32::System::Power::LastWakeTime;
+use windows_sys::Win32::System::Time::DYNAMIC_TIME_ZONE_INFORMATION;
 #[cfg(feature = "test-fixtures")]
-use windows_sys::Win32::winerror::ERROR_NO_MORE_ITEMS;
-use windows_sys::Win32::winnt::LastWakeTime;
+use windows_sys::Win32::System::Time::EnumDynamicTimeZoneInformation;
+use windows_sys::Win32::System::Time::GetDynamicTimeZoneInformation;
+use windows_sys::Win32::System::Time::GetTimeZoneInformationForYear;
+use windows_sys::Win32::System::Time::TIME_ZONE_ID_INVALID;
+use windows_sys::Win32::System::Time::TIME_ZONE_INFORMATION;
+use windows_sys::Win32::System::WindowsProgramming::QueryInterruptTimePrecise;
+use windows_sys::Win32::System::WindowsProgramming::QueryUnbiasedInterruptTimePrecise;
 
 /// A time-zone record populated by Windows, including its registry key.
 pub struct Zone(DYNAMIC_TIME_ZONE_INFORMATION);
@@ -44,7 +44,7 @@ impl Zone {
         // SAFETY: The output is writable throughout the synchronous call.
         match unsafe { EnumDynamicTimeZoneInformation(index, &raw mut zone) } {
             0 => Ok(Some(Self(zone))),
-            status if status == ERROR_NO_MORE_ITEMS.cast_unsigned() => Ok(None),
+            status if status == ERROR_NO_MORE_ITEMS => Ok(None),
             status => Err(io::Error::from_raw_os_error(status.cast_signed())),
         }
     }

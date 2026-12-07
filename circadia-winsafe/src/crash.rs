@@ -4,9 +4,9 @@ use std::ffi::c_void;
 use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
-use windows_sys::Win32::errhandlingapi::SetUnhandledExceptionFilter;
-use windows_sys::Win32::winnt::EXCEPTION_POINTERS;
-use windows_sys::Win32::winnt::RtlCaptureStackBackTrace;
+use windows_sys::Win32::System::Diagnostics::Debug::EXCEPTION_POINTERS;
+use windows_sys::Win32::System::Diagnostics::Debug::RtlCaptureStackBackTrace;
+use windows_sys::Win32::System::Diagnostics::Debug::SetUnhandledExceptionFilter;
 
 static REPORT: OnceLock<fn(u32, usize)> = OnceLock::new();
 // A fault inside the filter can dispatch a second exception on the same thread.
@@ -37,7 +37,10 @@ extern "system" fn record_exception(pointers: *const EXCEPTION_POINTERS) -> i32 
     // SAFETY: A non-null ExceptionRecord belongs to the same callback.
     let record = pointers.and_then(|pointers| unsafe { pointers.ExceptionRecord.as_ref() });
     if let (Some(report), Some(record)) = (REPORT.get(), record) {
-        report(record.ExceptionCode, record.ExceptionAddress.addr());
+        report(
+            record.ExceptionCode.cast_unsigned(),
+            record.ExceptionAddress.addr(),
+        );
     }
     0
 }

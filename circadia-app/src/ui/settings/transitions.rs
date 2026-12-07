@@ -74,7 +74,7 @@ pub(super) fn example(
     }
 }
 
-pub(super) fn view(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vec<View> {
+pub(super) fn view(settings: &Settings, context: &ViewContext<Settings>) -> Vec<View> {
     let (text, region) = (&settings.input.text, &settings.input.region);
     bind_text!(fl, text);
     let (fade_minimum, fade_maximum) = bounds(region, Field::OrdinaryFadeMs);
@@ -174,7 +174,7 @@ fn number_row(
     glyph: &'static str,
     description: String,
     number: NumberControls<'_>,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     let (field, title) = (number.field, number.title.to_owned());
     Row::new(glyph, title, description)

@@ -3,16 +3,16 @@
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
-use windows_sys::Win32::ntstatus::STATUS_INFO_LENGTH_MISMATCH;
-use windows_sys::Win32::shellapi::SEE_MASK_FLAG_NO_UI;
-use windows_sys::Win32::shellapi::SEE_MASK_NO_CONSOLE;
-use windows_sys::Win32::shellapi::SEE_MASK_NOASYNC;
-use windows_sys::Win32::shellapi::SEE_MASK_NOCLOSEPROCESS;
-use windows_sys::Win32::shellapi::SHELLEXECUTEINFOW;
-use windows_sys::Win32::shellapi::ShellExecuteExW;
-use windows_sys::Win32::winternl::NtQuerySystemInformation;
-use windows_sys::Win32::winternl::SystemProcessInformation;
-use windows_sys::Win32::winuser::SW_SHOWNORMAL;
+use windows_sys::Wdk::System::SystemInformation::NtQuerySystemInformation;
+use windows_sys::Wdk::System::SystemInformation::SystemProcessInformation;
+use windows_sys::Win32::Foundation::STATUS_INFO_LENGTH_MISMATCH;
+use windows_sys::Win32::UI::Shell::SEE_MASK_FLAG_NO_UI;
+use windows_sys::Win32::UI::Shell::SEE_MASK_NO_CONSOLE;
+use windows_sys::Win32::UI::Shell::SEE_MASK_NOASYNC;
+use windows_sys::Win32::UI::Shell::SEE_MASK_NOCLOSEPROCESS;
+use windows_sys::Win32::UI::Shell::SHELLEXECUTEINFOW;
+use windows_sys::Win32::UI::Shell::ShellExecuteExW;
+use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use winsafe::HPROCESS;
 use winsafe::guard::CloseHandleGuard;
 
@@ -82,11 +82,10 @@ pub fn launch_shortcut(shortcut: &Path) -> io::Result<CloseHandleGuard<HPROCESS>
     path.push(0);
     let mut info = SHELLEXECUTEINFOW {
         cbSize: u32::try_from(size_of::<SHELLEXECUTEINFOW>()).map_err(io::Error::other)?,
-        fMask: (SEE_MASK_NOCLOSEPROCESS
+        fMask: SEE_MASK_NOCLOSEPROCESS
             | SEE_MASK_NOASYNC
             | SEE_MASK_FLAG_NO_UI
-            | SEE_MASK_NO_CONSOLE)
-            .cast_unsigned(),
+            | SEE_MASK_NO_CONSOLE,
         lpFile: path.as_ptr(),
         nShow: SW_SHOWNORMAL,
         ..Default::default()

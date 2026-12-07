@@ -62,8 +62,6 @@ fn main() -> io::Result<()> {
         .inputs(inputs)
         .output(&output)
         .filter_file(crate_directory.join("api.txt"))
-        .flat()
-        .minimal()
         .write();
     if check && fs_err::read(&expected)? != fs_err::read(&output)? {
         return Err(io::Error::other(
