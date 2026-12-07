@@ -1,12 +1,16 @@
 use super::*;
+use crate::CalculatedSchedule;
 use crate::ConfigInput;
 use crate::ConfigStore;
+use crate::Curve;
 use crate::NativeNotifications;
 use crate::NativeSettings;
 use crate::ObservationMode;
 use crate::Recompute;
 use crate::SchedulingState;
+use crate::Target;
 use crate::TemperatureMode;
+use crate::TimeInterval;
 use crate::controller::managed;
 use crate::native::NativeBackend;
 use circadia_winsafe::sync::WaitEvent;
@@ -1229,6 +1233,110 @@ fn preview_started_is_recorded_when_playback_begins_not_when_the_run_is_pending(
             "INFO circadia_app::controller::worker: preview started",
         ]
     );
+}
+
+fn ended_schedule(
+    revision: u64,
+    request: CalculationRequest,
+    now: RuntimeTime,
+) -> Arc<CalculationResult> {
+    let end = now
+        .output
+        .wall
+        .checked_sub(jiff::SignedDuration::from_hours(24))
+        .expect("schedule end");
+    let valid = TimeInterval {
+        start: end
+            .checked_sub(jiff::SignedDuration::from_hours(24))
+            .expect("schedule start"),
+        end,
+    };
+    let curve = Arc::new(
+        Curve::new(
+            vec![
+                Target {
+                    instant: valid.start,
+                    kelvin: 3400,
+                },
+                Target {
+                    instant: valid.end,
+                    kelvin: 3400,
+                },
+            ],
+            60,
+        )
+        .expect("constant curve"),
+    );
+    Arc::new(CalculationResult {
+        revision,
+        request,
+        result: Ok(CalculatedSchedule {
+            curve,
+            events: Vec::new(),
+            transition_starts: BTreeMap::new(),
+            today_wake: "2026-10-27T07:00:00".parse().expect("fixture Wake"),
+            today_bedtime: "2026-10-27T23:00:00".parse().expect("fixture Bedtime"),
+            gridlines: Vec::new(),
+            valid,
+            graph: valid,
+            views: vec![valid],
+            preview: None,
+            next_date: end,
+            solar_error: None,
+            conflicts: Vec::new(),
+            today: None,
+        }),
+    })
+}
+
+#[test]
+fn a_command_after_the_next_date_passes_waits_for_the_recalculated_schedule() {
+    let config = input(3400).validate().expect("config");
+    let (mut worker, calculation) = ready_worker(&config);
+    apply_now(
+        &mut worker,
+        1,
+        ControllerCommand::Manual(ManualCommand::Start),
+    );
+    let now = worker.now();
+    let runtime = worker.driver.runtime_mut();
+    let request = runtime
+        .configure(Some(&config), OutputUpdate::Fade, now)
+        .expect("configure")
+        .expect("calculation requested");
+    runtime.expect_calculation(u64::MAX);
+    let ended = ended_schedule(u64::MAX, request, now);
+    assert!(
+        runtime
+            .calculated(Arc::clone(&ended), now)
+            .expect("ended schedule applied under manual suppression")
+    );
+    worker.next_date = ended
+        .result
+        .as_ref()
+        .ok()
+        .map(|schedule| schedule.next_date);
+    let (completion, outcome) = mpsc::sync_channel(1);
+    worker
+        .apply_queued(VecDeque::from([Envelope {
+            id: 2,
+            command: ControllerCommand::Manual(ManualCommand::Stop),
+            calculation: None,
+            completion,
+        }]))
+        .expect("the controller keeps running");
+    assert_eq!(outcome.try_recv(), Ok(CommandOutcome::Applied));
+    apply_calculations(&mut worker, |runtime| {
+        runtime.state() == SchedulingState::Available
+    });
+    assert!(!worker.driver.runtime().suppression().manual());
+    assert!(worker.control_error.is_none());
+    assert!(
+        worker
+            .next_date
+            .is_some_and(|date| date > worker.now().output.wall)
+    );
+    calculation.shutdown().expect("calculation shutdown");
 }
 
 fn temperatures(records: &Arc<Mutex<Records>>) -> Vec<u16> {
