@@ -519,20 +519,6 @@ fn number_edits(field: Field, value: Option<f64>) -> Option<Vec<(Field, FieldVal
     value.map(|value| vec![(field, FieldValue::Number(field.limit(value)))])
 }
 
-#[derive(Debug, Default)]
-struct PendingWrite(u64);
-
-impl PendingWrite {
-    fn edited(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(1);
-        self.0
-    }
-
-    fn due(&self, token: u64) -> bool {
-        token == self.0
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Consent {
     Management,
@@ -553,7 +539,7 @@ pub(super) enum Message {
     Language(Option<usize>),
     Manage(bool),
     Consent(ContentDialogResult),
-    WriteDue(u64),
+    WriteDue,
     Action(Action),
     Command(Command),
     Tick,
@@ -596,7 +582,6 @@ pub(super) struct Settings {
     width: f64,
     height: f64,
     pane_open: bool,
-    write: PendingWrite,
     timer: Option<ComponentTimer>,
     tick: Option<(Instant, ComponentTimer)>,
     preview_deadline: Option<(Instant, ComponentTimer)>,
@@ -679,8 +664,9 @@ impl Settings {
             }
         }
         self.input.edit.call(edits);
-        let token = self.write.edited();
-        self.timer = Some(context.set_local_timeout(WRITE_DELAY, move || Message::WriteDue(token)));
+        // Replacing the timer drops the earlier one, and Reactor discards the
+        // message of a dropped timer even after it fired and was queued.
+        self.timer = Some(context.set_local_timeout(WRITE_DELAY, || Message::WriteDue));
     }
 
     fn edit_now(&mut self, edits: Vec<(Field, FieldValue)>) {
@@ -705,11 +691,9 @@ impl Settings {
         }
     }
 
-    fn write_due(&mut self, token: u64) {
-        if self.write.due(token) {
-            self.timer = None;
-            self.input.write.call(());
-        }
+    fn write_due(&mut self) {
+        self.timer = None;
+        self.input.write.call(());
     }
 
     fn animate(&mut self, context: &ComponentContext<'_, Self>) {
@@ -1019,6 +1003,16 @@ impl Settings {
         })
     }
 
+    fn stored(&self) -> status::Stored {
+        let model = &self.input.model;
+        status::Stored {
+            error: model.error.is_some(),
+            paused: model.paused,
+            failed: model.write_error.is_some(),
+            restored: model.restore.is_some(),
+        }
+    }
+
     fn pane_header(&self, palette: &palette::Palette) -> View {
         let text = &self.input.text;
         bind_text!(fl, text);
@@ -1030,12 +1024,7 @@ impl Settings {
             text,
             &self.input.region,
             Some(&control),
-            status::Stored {
-                error: model.error.is_some(),
-                paused: model.paused,
-                failed: model.write_error.is_some(),
-                restored: model.restore.is_some(),
-            },
+            self.stored(),
             Timestamp::now(),
         );
         Grid::new()
@@ -1072,17 +1061,8 @@ impl Settings {
         let model = &self.input.model;
         let mut control = model.control(Instant::now());
         control.schedule = control.schedule.or_else(|| self.schedule());
-        let announcement = status::announcement(
-            &self.input.text,
-            &control,
-            status::Stored {
-                error: model.error.is_some(),
-                paused: model.paused,
-                failed: model.write_error.is_some(),
-                restored: model.restore.is_some(),
-            },
-            Timestamp::now(),
-        );
+        let announcement =
+            status::announcement(&self.input.text, &control, self.stored(), Timestamp::now());
         hidden_announcement(
             announcement,
             automation_id::STATUS_ANNOUNCEMENT,
@@ -1428,7 +1408,6 @@ impl Component for Settings {
             width: 1200.0,
             height: 1000.0,
             pane_open: false,
-            write: PendingWrite::default(),
             timer: None,
             tick: None,
             preview_deadline: None,
@@ -1530,7 +1509,7 @@ impl Component for Settings {
                 self.edit_now(vec![(Field::ManageNightLight, FieldValue::Switch(false))]);
             }
             Message::Consent(result) => self.consent_closed(result),
-            Message::WriteDue(token) => self.write_due(token),
+            Message::WriteDue => self.write_due(),
             Message::Action(action) => self.action(action),
             Message::Command(command) => self.input.command.call(command),
             message @ (Message::Tick

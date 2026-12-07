@@ -148,14 +148,14 @@ pub(super) fn manual_view(model: &Model, text: &Text, region: &RegionalFormat) -
             kelvin = problems::kelvin(region, 6500)
         )
     };
-    let (command, label) = if model.suppression.manual() {
-        (ManualCommand::Stop, fl!("manual-stop"))
+    let command = if model.suppression.manual() {
+        ManualCommand::Stop
     } else {
-        (ManualCommand::Start, fl!("manual-title"))
+        ManualCommand::Start
     };
     ManualView {
         command,
-        label,
+        label: status::manual_label(text, command),
         enabled,
         description,
     }

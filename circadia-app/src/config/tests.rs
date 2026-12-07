@@ -31,12 +31,12 @@ fn temperature_edits_reuse_title_matchers_without_changing_matching() {
     ));
     assert!(
         edited
-            .classify("game.exe", Some("Game window"), "circadia.exe")
+            .classify_path("game.exe", None, Some("Game window"), "circadia.exe")
             .matches
     );
     assert!(
         !edited
-            .classify("game.exe", Some("Other window"), "circadia.exe")
+            .classify_path("game.exe", None, Some("Other window"), "circadia.exe")
             .matches
     );
 }
@@ -467,8 +467,16 @@ fn an_entry_that_is_not_a_plain_file_name_is_invalid_and_matches_nothing(name: &
         [Some(EntryProblem::Invalid)]
     );
     assert!(config.has_entry_problems());
-    assert!(!config.classify(name, None, "circadia.exe").included());
-    assert!(!config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        !config
+            .classify_path(name, None, None, "circadia.exe")
+            .included()
+    );
+    assert!(
+        !config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
 }
 
 #[test]
@@ -503,27 +511,27 @@ fn fixed_exclusions_follow_the_running_binary_name() {
     .expect("valid filenames");
     assert!(
         config
-            .classify("NIGHT-COLORS.EXE", None, "circadia.exe")
+            .classify_path("NIGHT-COLORS.EXE", None, None, "circadia.exe")
             .included()
     );
     assert!(
         config
-            .classify("night-colors.exe", None, "NIGHT-COLORS.EXE")
+            .classify_path("night-colors.exe", None, None, "NIGHT-COLORS.EXE")
             .excluded
     );
     assert!(
         config
-            .classify("ApplicationFrameHost.exe", None, "night-colors.exe")
+            .classify_path("ApplicationFrameHost.exe", None, None, "night-colors.exe")
             .excluded
     );
     assert!(
         config
-            .classify("browser.exe", None, "night-colors.exe")
+            .classify_path("browser.exe", None, None, "night-colors.exe")
             .excluded
     );
     assert!(
         !config
-            .classify("calculatorapp.exe", None, "night-colors.exe")
+            .classify_path("calculatorapp.exe", None, None, "night-colors.exe")
             .excluded
     );
 }
@@ -670,7 +678,7 @@ fn restriction_matching_and_exclusion_coverage_use_the_complete_scope() {
     );
     assert!(
         !restricted
-            .classify("browser.exe", None, "circadia.exe")
+            .classify_path("browser.exe", None, None, "circadia.exe")
             .matches
     );
     let excluded = config(ConfigInput {
@@ -717,7 +725,7 @@ fn path_title_conditions_follow_only_the_covered_installation() {
     let b = ExecutablePath::new(r"C:\B\browser.exe").expect("B path");
     assert!(config.has_path_title_condition("BROWSER.EXE", Some(&a)));
     assert!(!config.has_path_title_condition("browser.exe", Some(&b)));
-    assert!(!config.has_title_condition("browser.exe"));
+    assert!(!config.has_path_title_condition("browser.exe", None));
     assert!(
         config
             .classify_path("browser.exe", Some(&a), Some("Work tab"), "circadia.exe")
@@ -802,7 +810,7 @@ fn ordinal_filename_identity_agrees_across_restrictions_duplicates_and_matching(
     });
     assert!(
         !dotted
-            .classify("i\u{307}.exe", None, "circadia.exe")
+            .classify_path("i\u{307}.exe", None, None, "circadia.exe")
             .matches
     );
     assert!(
@@ -840,7 +848,11 @@ fn invalid_path_never_becomes_an_unrestricted_rule() {
         });
         let (config, _) = load(&file, None).expect("current schema");
         assert!(config.has_entry_problems());
-        assert!(!config.classify("game.exe", None, "circadia.exe").matches);
+        assert!(
+            !config
+                .classify_path("game.exe", None, None, "circadia.exe")
+                .matches
+        );
     }
 }
 
@@ -1354,8 +1366,16 @@ fn a_list_of_file_names_is_marked_and_takes_the_backup_list_or_an_empty_list() {
         );
     });
     let (config, report) = load(&file, Some(&backup)).expect("usable file");
-    assert!(config.classify("vlc.exe", None, "circadia.exe").included());
-    assert!(!config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        config
+            .classify_path("vlc.exe", None, None, "circadia.exe")
+            .included()
+    );
+    assert!(
+        !config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
     assert_eq!(
         report.marks,
         BTreeMap::from([(
@@ -1364,7 +1384,11 @@ fn a_list_of_file_names_is_marked_and_takes_the_backup_list_or_an_empty_list() {
         )])
     );
     let (config, report) = load(&file, None).expect("usable file");
-    assert!(!config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        !config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
     assert_eq!(
         report
             .marks
@@ -1388,7 +1412,11 @@ fn an_unknown_key_in_an_entry_is_reported_without_a_mark() {
         );
     });
     let (config, report) = load(&file, None).expect("usable file");
-    assert!(config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
     assert!(report.marks.is_empty(), "{:?}", report.marks);
     assert_eq!(report.unknown, ["suppression.color"]);
 }
@@ -1412,7 +1440,11 @@ fn duplicate_entries_are_both_marked_still_match_and_removing_either_clears_both
         [Some(EntryProblem::Duplicate), Some(EntryProblem::Duplicate)]
     );
     assert!(config.has_entry_problems());
-    assert!(config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
     for removed in 0..2 {
         let mut remaining = config.entries(Field::Suppression).to_vec();
         remaining.remove(removed);
@@ -1423,7 +1455,11 @@ fn duplicate_entries_are_both_marked_still_match_and_removing_either_clears_both
         assert!(errors.is_empty(), "{errors:?}");
         assert_eq!(edited.entry_problems(Field::Suppression), [None]);
         assert!(!edited.has_entry_problems());
-        assert!(edited.classify("game.exe", None, "circadia.exe").included());
+        assert!(
+            edited
+                .classify_path("game.exe", None, None, "circadia.exe")
+                .included()
+        );
     }
 }
 
@@ -1447,7 +1483,11 @@ fn a_loaded_entry_without_a_plain_file_name_is_marked_and_matches_nothing(execut
         config.entry_problems(Field::Suppression),
         [Some(EntryProblem::Invalid)]
     );
-    assert!(!config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        !config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
 }
 
 #[test]
@@ -1464,7 +1504,11 @@ fn a_loaded_entry_with_a_value_of_the_wrong_type_is_marked_and_matches_nothing()
         config.entry_problems(Field::Suppression),
         [Some(EntryProblem::Invalid)]
     );
-    assert!(!config.classify("game.exe", None, "circadia.exe").included());
+    assert!(
+        !config
+            .classify_path("game.exe", None, None, "circadia.exe")
+            .included()
+    );
 }
 
 #[test]
@@ -1482,7 +1526,11 @@ fn a_loaded_file_name_is_normalized_for_matching_and_keeps_its_display_name() {
         config.entries(Field::Suppression),
         [AppEntry::new("game.exe", "Game")]
     );
-    assert!(config.classify("GAME.exe", None, "circadia.exe").included());
+    assert!(
+        config
+            .classify_path("GAME.exe", None, None, "circadia.exe")
+            .included()
+    );
     assert!(!config.has_entry_problems());
 }
 
@@ -1505,12 +1553,12 @@ fn the_shared_host_on_the_suppression_list_stays_inactive_without_a_mark() {
     assert_eq!(config.bedtime_minutes(), 22 * 60);
     assert!(
         config
-            .classify("applicationframehost.exe", None, "circadia.exe")
+            .classify_path("applicationframehost.exe", None, None, "circadia.exe")
             .included()
     );
     assert!(
         config
-            .classify("applicationframehost.exe", None, "circadia.exe")
+            .classify_path("applicationframehost.exe", None, None, "circadia.exe")
             .excluded
     );
 }
@@ -1656,7 +1704,9 @@ fn lists(suppression: &[(&str, &str, bool)], exclusions: &[(&str, &str, bool)]) 
 }
 
 fn matches(config: &Config, executable: &str, title: Option<&str>) -> bool {
-    config.classify(executable, title, "circadia.exe").matches
+    config
+        .classify_path(executable, None, title, "circadia.exe")
+        .matches
 }
 
 #[test_case("Minecraft", false, "Minecraft 1.21.4" => true; "text in the title")]
@@ -1683,7 +1733,7 @@ fn an_exclusion_with_a_title_condition_overrides_only_its_titles() {
     assert!(matches(&config, "javaw.exe", Some("Minecraft 1.21.4")));
     assert!(matches(&config, "JAVAW.EXE", Some("Eclipse")));
     assert!(!matches(&config, "javaw.exe", Some("IntelliJ IDEA 2025.1")));
-    let membership = config.classify("javaw.exe", None, "circadia.exe");
+    let membership = config.classify_path("javaw.exe", None, None, "circadia.exe");
     assert_eq!(
         membership,
         Membership {
@@ -1716,7 +1766,7 @@ fn membership_reports_the_condition_and_only_unconditional_exclusions() {
         &[("javaw.exe", "IntelliJ", false), ("game.exe", "", false)],
     );
     assert_eq!(
-        config.classify("javaw.exe", Some("IntelliJ IDEA"), "circadia.exe"),
+        config.classify_path("javaw.exe", None, Some("IntelliJ IDEA"), "circadia.exe"),
         Membership {
             matches: false,
             covering: 1,
@@ -1726,7 +1776,7 @@ fn membership_reports_the_condition_and_only_unconditional_exclusions() {
         }
     );
     assert_eq!(
-        config.classify("game.exe", Some("Game"), "circadia.exe"),
+        config.classify_path("game.exe", None, Some("Game"), "circadia.exe"),
         Membership {
             matches: false,
             covering: 1,
@@ -1736,7 +1786,7 @@ fn membership_reports_the_condition_and_only_unconditional_exclusions() {
         }
     );
     assert_eq!(
-        config.classify("CIRCADIA.EXE", None, "circadia.exe"),
+        config.classify_path("CIRCADIA.EXE", None, None, "circadia.exe"),
         Membership {
             excluded: true,
             ..Membership::default()
@@ -1750,10 +1800,10 @@ fn title_changes_are_followed_only_for_file_names_with_a_title_condition() {
         &[("javaw.exe", "Minecraft", false), ("game.exe", "", false)],
         &[("browser.exe", "Private", false)],
     );
-    assert!(config.has_title_condition("JAVAW.EXE"));
-    assert!(config.has_title_condition("browser.exe"));
-    assert!(!config.has_title_condition("game.exe"));
-    assert!(!config.has_title_condition("other.exe"));
+    assert!(config.has_path_title_condition("JAVAW.EXE", None));
+    assert!(config.has_path_title_condition("browser.exe", None));
+    assert!(!config.has_path_title_condition("game.exe", None));
+    assert!(!config.has_path_title_condition("other.exe", None));
 }
 
 #[test]
@@ -1810,7 +1860,9 @@ fn a_loaded_invalid_expression_is_marked_and_matches_nothing_until_cleared() {
     assert!(!matches(&config, "javaw.exe", Some("minecraft(")));
     assert!(!matches(&config, "javaw.exe", None));
     assert_eq!(
-        config.classify("javaw.exe", None, "circadia.exe").covering,
+        config
+            .classify_path("javaw.exe", None, None, "circadia.exe")
+            .covering,
         1
     );
     let cleared = vec![AppEntry::new("javaw.exe", "Java").with_title("", true)];

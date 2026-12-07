@@ -149,7 +149,7 @@ fn announcements(automation: &Automation, settings: &HWND) -> io::Result<()> {
         (automation_id::STATUS_ANNOUNCEMENT, 1),
         (automation_id::PANE_STATUS, 0),
         (automation_id::STATUS_SENTENCE, 0),
-        (automation_id::PREVIEW_STATE, 0),
+        (automation_id::PREVIEW_STATE, 1),
     ] {
         require(
             automation.live_setting(settings, process, id)? == Some(expected),
@@ -157,7 +157,7 @@ fn announcements(automation: &Automation, settings: &HWND) -> io::Result<()> {
         )?;
     }
     report(
-        "PASS: one polite semantic status region; numerical status and Preview summaries are readable without live announcements",
+        "PASS: polite semantic status and Preview state regions; numerical status is readable without live announcements",
     );
     Ok(())
 }
