@@ -20,7 +20,7 @@ case ${CIRCADIA_CHANNEL:-development} in
     *) printf 'Invalid CIRCADIA_CHANNEL\n' >&2; exit 1 ;;
 esac
 manifest=$(jq -er '.packages[] | select(.name == "windows-reactor-setup") | .manifest_path' <<< "$metadata")
-helper=$(dirname "${manifest//\//}")
+helper=$(dirname "$manifest")
 runtime_version=$(sed -n 's/^const RUNTIME_VER: &str = "\([^"]*\)";.*/\1/p' "$helper/src/lib.rs")
 webview_version=$(sed -n 's/^const WEBVIEW2_VER: &str = "\([^"]*\)";.*/\1/p' "$helper/src/lib.rs")
 revision=$(git rev-parse --short=12 HEAD)

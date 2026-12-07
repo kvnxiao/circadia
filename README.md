@@ -38,7 +38,7 @@ Circadia combines native Windows 11 controls with scheduling and app rules for W
 | Pause for all fullscreen apps | ✗ | ✗ | ✓ |
 | Included with Windows | ✗ | ✓ | ✗ |
 
-**Calibration profiles:** Circadia does not directly write GPU gamma ramps or modify `.icc`/`.icm` profiles; it delegates color changes to Windows Night light. Whereas [f.lux is known to conflict](https://justgetflux.com/faq.html?q=vcgt) with some custom display calibration settings and display profile loaders.
+**Calibration profiles:** Circadia does not directly write GPU gamma ramps or modify `.icc`/`.icm` profiles; it delegates color changes to Windows Night light. In contrast, [f.lux is known to conflict](https://justgetflux.com/faq.html?q=vcgt) with some custom display calibration settings and display profile loaders.
 
 Circadia lets you set Wake and Bedtime independently and combine them with optional sunrise and sunset times. Automatic suppression follows your app rules in any window mode.
 

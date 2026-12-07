@@ -1154,22 +1154,11 @@ impl Config {
         self.input.solar_enabled() && self.input.sunset
     }
 
-    /// Classify a window by its executable file name and title under fixed
-    /// exclusions and both lists.
+    /// Classify filename, installation and title under both lists and fixed
+    /// exclusions.
     ///
     /// - `title` is none when the window title cannot be read; an entry with a
     ///   title condition then does not match.
-    pub fn classify(
-        &self,
-        executable: &str,
-        title: Option<&str>,
-        running_executable: &str,
-    ) -> Membership {
-        self.classify_path(executable, None, title, running_executable)
-    }
-
-    /// Classify filename, installation and title under both lists and fixed
-    /// exclusions.
     pub fn classify_path(
         &self,
         executable: &str,
@@ -1202,12 +1191,6 @@ impl Config {
                 || named(Field::Exclusions)
                     .any(|(_, matcher)| matches!(matcher, TitleMatcher::Any)),
         }
-    }
-
-    /// Report whether an entry with a title condition on either list has the
-    /// executable file name.
-    pub fn has_title_condition(&self, executable: &str) -> bool {
-        self.has_path_title_condition(executable, None)
     }
 
     /// Report whether a title condition covers this filename and installation.

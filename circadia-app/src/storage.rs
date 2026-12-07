@@ -68,11 +68,6 @@ impl ConfigStore {
         }
     }
 
-    /// Return the data folder.
-    pub fn directory(&self) -> &Path {
-        &self.directory
-    }
-
     /// Return the primary configuration path.
     pub fn primary_path(&self) -> PathBuf {
         self.directory.join("config.toml")

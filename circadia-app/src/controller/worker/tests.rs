@@ -1339,6 +1339,60 @@ fn a_command_after_the_next_date_passes_waits_for_the_recalculated_schedule() {
     calculation.shutdown().expect("calculation shutdown");
 }
 
+#[test]
+fn a_result_whose_next_date_has_passed_schedules_the_following_date() {
+    let config = input(3400).validate().expect("config");
+    let (mut worker, calculation) = ready_worker(&config);
+    apply_now(
+        &mut worker,
+        1,
+        ControllerCommand::Manual(ManualCommand::Start),
+    );
+    let now = worker.now();
+    let runtime = worker.driver.runtime_mut();
+    let mut request = runtime
+        .configure(Some(&config), OutputUpdate::Fade, now)
+        .expect("configure")
+        .expect("calculation requested");
+    request.at = now
+        .output
+        .wall
+        .checked_sub(jiff::SignedDuration::from_hours(72))
+        .expect("request three days earlier");
+    let revision = worker
+        .shared
+        .calculation
+        .submit(request)
+        .expect("calculation submitted");
+    worker.driver.runtime_mut().expect_calculation(revision);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while worker
+        .shared
+        .calculation
+        .latest()
+        .expect("latest calculation")
+        .is_none_or(|result| result.revision != revision)
+    {
+        assert!(Instant::now() < deadline, "calculation finished");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    worker.next_date = None;
+    worker.apply_calculation().expect("calculation applied");
+    let wall = worker.now().output.wall;
+    let latest = wall
+        .checked_add(jiff::SignedDuration::from_hours(25))
+        .expect("one day later");
+    assert!(
+        worker
+            .next_date
+            .is_some_and(|date| date > wall && date <= latest),
+        "{:?} is not within a day after {wall}",
+        worker.next_date
+    );
+    assert!(worker.control_error.is_none());
+    calculation.shutdown().expect("calculation shutdown");
+}
+
 fn temperatures(records: &Arc<Mutex<Records>>) -> Vec<u16> {
     records
         .lock()
