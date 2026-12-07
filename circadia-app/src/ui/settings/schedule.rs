@@ -36,7 +36,7 @@ pub(super) use solar::SolarStatus;
 #[cfg(test)]
 pub(super) use solar::coordinates_enabled;
 use solar::solar_card;
-#[cfg(test)]
+pub(super) use solar::solar_feedback;
 pub(super) use solar::solar_messages;
 #[cfg(test)]
 pub(super) use solar::solar_options_enabled;

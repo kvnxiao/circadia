@@ -409,19 +409,24 @@ pub(super) fn switch(
     .into()
 }
 
-fn sign_in_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
-    let text = &settings.input.text;
-    bind_text!(fl, text);
-    let title = fl!("sign-in-title");
-    let model = &settings.input.model;
-    let view = sign_in_view(
-        model
+pub(super) fn current_sign_in(settings: &Settings) -> SignInView {
+    sign_in_view(
+        settings
+            .input
+            .model
             .accepted
             .as_ref()
             .map(|config| config.input().start_at_sign_in),
         settings.input.sign_in,
-        text,
-    );
+        &settings.input.text,
+    )
+}
+
+fn sign_in_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
+    let text = &settings.input.text;
+    bind_text!(fl, text);
+    let title = fl!("sign-in-title");
+    let view = current_sign_in(settings);
     let mut rows = vec![
         Row::new("\u{E7E8}", title.clone(), fl!("sign-in-description"))
             .controls(settings.with_feedback(

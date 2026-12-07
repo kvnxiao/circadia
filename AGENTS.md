@@ -41,6 +41,7 @@ These rules apply to UI text, Fluent catalogs, code comments, and documentation.
 - Use `warming` and `cooling` only for the direction of a transition.
 - Define suppression once, at its first use in a document, and do not define it in UI text. For example, a document can define it as the temporary 6500 K override that Circadia requests while the focused app matches the suppression list or one-hour manual suppression is active.
 - Keep emojis and kaomojis out of repository files.
+- In research documents, identify a Circadia build by its commit, and do not link or cite Circadia pull requests. For example, write "measured in Circadia `f836620`", not "measured in Circadia pull request #47".
 
 ## Before the task
 

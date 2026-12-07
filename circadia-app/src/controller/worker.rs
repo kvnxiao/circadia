@@ -907,6 +907,31 @@ impl<F: FnMut() -> Foreground> Worker<F> {
         Ok(())
     }
 
+    fn apply_queued(&mut self, commands: VecDeque<Envelope>) -> io::Result<()> {
+        // A command can make the schedule the output target, and evaluating
+        // the schedule fails after its calculated interval ends. After sleep, a
+        // command can arrive before the resume notification, so recalculate a
+        // passed date first.
+        if self
+            .next_date
+            .is_some_and(|date| date <= self.now().output.wall)
+        {
+            #[cfg(feature = "graph-measurement")]
+            crate::activity::record(crate::ActivityEvent::DateRecompute);
+            self.next_date = None;
+            self.recalculate(OutputUpdate::Fade, None)?;
+        }
+        let admission = Arc::clone(&self.shared);
+        for command in commands
+            .into_iter()
+            .take_while(|_command| !admission.stopping())
+        {
+            self.apply(command)?;
+        }
+        self.apply_calculation()?;
+        self.apply_deferred()
+    }
+
     fn run(&mut self) -> io::Result<()> {
         self.recalculate(OutputUpdate::Fade, None)?;
         while !self.shared.stopping() {
@@ -922,24 +947,7 @@ impl<F: FnMut() -> Foreground> Worker<F> {
                     self.shared.generation.load(Ordering::Acquire),
                 )
             };
-            let admission = Arc::clone(&self.shared);
-            for command in commands
-                .into_iter()
-                .take_while(|_command| !admission.stopping())
-            {
-                self.apply(command)?;
-            }
-            self.apply_calculation()?;
-            self.apply_deferred()?;
-            if self
-                .next_date
-                .is_some_and(|date| date <= self.now().output.wall)
-            {
-                #[cfg(feature = "graph-measurement")]
-                crate::activity::record(crate::ActivityEvent::DateRecompute);
-                self.next_date = None;
-                self.recalculate(OutputUpdate::Fade, None)?;
-            }
+            self.apply_queued(commands)?;
             self.publish()?;
             let origin = self.origin;
             let shared = Arc::clone(&self.shared);

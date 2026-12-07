@@ -187,7 +187,6 @@ pub(super) fn field_error(text: impl AsRef<str>, id: &str) -> View {
         .horizontal_alignment(HorizontalAlignment::Right)
         .margin(Thickness::new(0.0, 4.0, 0.0, 0.0))
         .automation_id(id)
-        .automation_live_setting(AutomationLiveSetting::Assertive)
         .into()
 }
 
@@ -297,7 +296,6 @@ pub(super) fn nested_row(
     stacked: bool,
 ) -> View {
     nested(id)
-        .automation_live_setting(AutomationLiveSetting::Assertive)
         .content(
             Grid::new()
                 .columns([GridLength::Auto, GridLength::STAR, GridLength::Auto])
