@@ -27,7 +27,7 @@
     },
     {
       "package_name": "r-efi",
-      "package_version": "6.0.0",
+      "package_version": "7.2.0",
       "repository": "https://github.com/r-efi/r-efi",
       "license": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
       "licenses": [

@@ -6,12 +6,12 @@ use std::os::windows::io::AsRawHandle;
 use std::os::windows::io::FromRawHandle;
 use std::os::windows::io::OwnedHandle;
 use std::time::Duration;
-use windows_sys::Win32::synchapi::CreateMutexW;
-use windows_sys::Win32::synchapi::WaitForMultipleObjects;
-use windows_sys::Win32::winbase::INFINITE;
-use windows_sys::Win32::winbase::WAIT_FAILED;
-use windows_sys::Win32::winerror::ERROR_ALREADY_EXISTS;
-use windows_sys::Win32::winerror::WAIT_TIMEOUT;
+use windows_sys::Win32::Foundation::ERROR_ALREADY_EXISTS;
+use windows_sys::Win32::Foundation::WAIT_FAILED;
+use windows_sys::Win32::Foundation::WAIT_TIMEOUT;
+use windows_sys::Win32::System::Threading::CreateMutexW;
+use windows_sys::Win32::System::Threading::INFINITE;
+use windows_sys::Win32::System::Threading::WaitForMultipleObjects;
 
 /// An unnamed event that can be shared between threads and used in a wait set.
 pub struct Event(winsafe::guard::CloseHandleGuard<winsafe::HEVENT>);
@@ -116,7 +116,7 @@ pub fn wait_any<'a>(
     // call borrows them.
     let status = unsafe { WaitForMultipleObjects(count, handles.as_ptr(), 0, milliseconds) };
     match status {
-        value if value == WAIT_TIMEOUT.cast_unsigned() => Ok(None),
+        value if value == WAIT_TIMEOUT => Ok(None),
         WAIT_FAILED => Err(io::Error::last_os_error()),
         index if index < count => Ok(Some(index)),
         _ => Err(io::Error::other("unexpected Windows event wait result")),
@@ -145,5 +145,5 @@ pub fn named_mutex(name: &str) -> io::Result<(OwnedHandle, bool)> {
     // including when it opened an existing object. This transfers
     // ownership once.
     let mutex = unsafe { OwnedHandle::from_raw_handle(mutex) };
-    Ok((mutex, status == ERROR_ALREADY_EXISTS.cast_unsigned()))
+    Ok((mutex, status == ERROR_ALREADY_EXISTS))
 }

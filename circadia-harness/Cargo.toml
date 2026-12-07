@@ -28,8 +28,8 @@ toml.workspace = true
 circadia-winsafe.workspace = true
 uiautomation = "0.25.1"
 win-nightlight-lib.workspace = true
-windows = { workspace = true, features = ["Foundation", "Security_Authorization_AppCapabilityAccess", "uiautomationcoreapi"] }
-windows-sys = { workspace = true, features = ["processthreadsapi", "winbase", "winerror", "winnt", "winternl", "winuser"] }
+windows = { workspace = true, features = ["Foundation", "Security_Authorization_AppCapabilityAccess"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_WindowsProgramming", "Win32_UI_Accessibility", "Win32_UI_WindowsAndMessaging"] }
 windows-window.workspace = true
 winsafe = { workspace = true, features = ["dwm", "ole", "psapi"] }
 xcap = "0.9.8"

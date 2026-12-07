@@ -10,8 +10,8 @@ use jiff::tz::Offset;
 use std::collections::BTreeMap;
 use std::io;
 use std::time::Duration;
-use windows_sys::Win32::minwinbase::SYSTEMTIME;
-use windows_sys::Win32::timezoneapi::TIME_ZONE_INFORMATION;
+use windows_sys::Win32::Foundation::SYSTEMTIME;
+use windows_sys::Win32::System::Time::TIME_ZONE_INFORMATION;
 
 /// Read boot-relative elapsed time, including sleep and hibernation.
 pub fn elapsed_since_boot() -> Duration {

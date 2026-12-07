@@ -270,7 +270,7 @@ pub(super) fn restart_prompt(model: &Model, text: &Text) -> Option<RestartPrompt
     })
 }
 
-pub(super) fn view(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vec<View> {
+pub(super) fn view(settings: &Settings, context: &ViewContext<Settings>) -> Vec<View> {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let minimized = fl!("start-minimized-title");
@@ -359,7 +359,7 @@ fn folder_card(
     description: String,
     folder: Folder,
     id: &str,
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
@@ -372,7 +372,7 @@ fn folder_card(
         .into()
 }
 
-fn quit_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn quit_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
     widgets::card(
@@ -393,7 +393,7 @@ pub(super) fn switch(
     field: Field,
     on: bool,
     (id, name): (&str, &str),
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     widgets::toggle(
         &settings.input.text,
@@ -409,7 +409,7 @@ pub(super) fn switch(
     .into()
 }
 
-fn sign_in_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn sign_in_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let title = fl!("sign-in-title");
@@ -453,7 +453,7 @@ fn sign_in_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vie
     widgets::card(StackPanel::new().children(rows))
 }
 
-fn language_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn language_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let (text, model) = (&settings.input.text, &settings.input.model);
     bind_text!(fl, text);
     let title = fl!("language-title");

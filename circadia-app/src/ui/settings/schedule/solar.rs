@@ -405,7 +405,7 @@ fn solar_check(
     field: Field,
     (label, description): (String, String),
     (checked, enabled): (bool, bool),
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     let id = if field == Field::Sunrise {
         automation_id::SUNRISE
@@ -458,7 +458,7 @@ fn solar_check(
     )
 }
 
-fn location_row(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn location_row(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let (text, model) = (&settings.input.text, &settings.input.model);
     bind_text!(fl, text);
     let title = fl!("location-title");
@@ -524,7 +524,7 @@ fn coordinate_field(
     settings: &Settings,
     axis: Axis,
     (label, enabled): (String, bool),
-    context: &ViewContext<'_, Settings>,
+    context: &ViewContext<Settings>,
 ) -> View {
     let shown = settings.coordinate_drafts.text(axis).map_or_else(
         || coordinate_text(&settings.input.model, &settings.input.region, axis),
@@ -563,7 +563,7 @@ fn coordinate_field(
         .into()
 }
 
-fn coordinates_row(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn coordinates_row(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let enabled = coordinates_enabled(&settings.input.model);
@@ -611,7 +611,7 @@ fn coordinates_row(settings: &Settings, context: &ViewContext<'_, Settings>) -> 
     )
 }
 
-pub(super) fn solar_card(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+pub(super) fn solar_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let (text, model) = (&settings.input.text, &settings.input.model);
     bind_text!(fl, text);
     let options = solar_options_enabled(model);

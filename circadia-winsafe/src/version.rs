@@ -3,10 +3,10 @@
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
-use windows_sys::Win32::verrsrc::FILE_VER_GET_LOCALISED;
-use windows_sys::Win32::winver::GetFileVersionInfoExW;
-use windows_sys::Win32::winver::GetFileVersionInfoSizeExW;
-use windows_sys::Win32::winver::VerQueryValueW;
+use windows_sys::Win32::Storage::FileSystem::FILE_VER_GET_LOCALISED;
+use windows_sys::Win32::Storage::FileSystem::GetFileVersionInfoExW;
+use windows_sys::Win32::Storage::FileSystem::GetFileVersionInfoSizeExW;
+use windows_sys::Win32::Storage::FileSystem::VerQueryValueW;
 
 /// An owned version resource populated by Windows.
 pub struct VersionInfo(Vec<u8>);
@@ -27,11 +27,7 @@ impl VersionInfo {
         // SAFETY: The path is NUL-terminated and outlives the call, and the
         // handle is writable.
         let size = unsafe {
-            GetFileVersionInfoSizeExW(
-                FILE_VER_GET_LOCALISED.cast_unsigned(),
-                path.as_ptr(),
-                &raw mut handle,
-            )
+            GetFileVersionInfoSizeExW(FILE_VER_GET_LOCALISED, path.as_ptr(), &raw mut handle)
         };
         if size == 0 {
             return Err(io::Error::last_os_error());
@@ -41,7 +37,7 @@ impl VersionInfo {
         // previous call reported for this file.
         let read = unsafe {
             GetFileVersionInfoExW(
-                FILE_VER_GET_LOCALISED.cast_unsigned(),
+                FILE_VER_GET_LOCALISED,
                 path.as_ptr(),
                 0,
                 size,

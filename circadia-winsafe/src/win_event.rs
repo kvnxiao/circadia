@@ -4,11 +4,11 @@ use std::cell::RefCell;
 use std::io;
 use std::ops::RangeInclusive;
 use std::rc::Rc;
-use windows_sys::Win32::windef::HWINEVENTHOOK;
-use windows_sys::Win32::windef::HWND as RawWindow;
-use windows_sys::Win32::winuser::SetWinEventHook;
-use windows_sys::Win32::winuser::UnhookWinEvent;
-use windows_sys::Win32::winuser::WINEVENT_OUTOFCONTEXT;
+use windows_sys::Win32::Foundation::HWND as RawWindow;
+use windows_sys::Win32::UI::Accessibility::HWINEVENTHOOK;
+use windows_sys::Win32::UI::Accessibility::SetWinEventHook;
+use windows_sys::Win32::UI::Accessibility::UnhookWinEvent;
+use windows_sys::Win32::UI::WindowsAndMessaging::WINEVENT_OUTOFCONTEXT;
 
 /// An out-of-context accessibility event from Windows.
 #[derive(Clone, Copy, Debug)]
@@ -44,7 +44,7 @@ impl WinEventHook {
         reason = "the static callback remains valid until this thread removes its hook"
     )]
     pub fn listen(
-        events: RangeInclusive<i32>,
+        events: RangeInclusive<u32>,
         process: u32,
         thread: u32,
         notify: impl Fn(WinEvent) + 'static,
@@ -54,13 +54,13 @@ impl WinEventHook {
         // does not inject code.
         let handle = unsafe {
             SetWinEventHook(
-                events.start().cast_unsigned(),
-                events.end().cast_unsigned(),
+                *events.start(),
+                *events.end(),
                 std::ptr::null_mut(),
                 Some(dispatch),
                 process,
                 thread,
-                WINEVENT_OUTOFCONTEXT.cast_unsigned(),
+                WINEVENT_OUTOFCONTEXT,
             )
         };
         if handle.is_null() {

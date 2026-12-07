@@ -23,11 +23,11 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::Duration;
-use windows_sys::Win32::winuser::WM_PAINT;
-use windows_sys::Win32::winuser::WS_EX_NOACTIVATE;
-use windows_sys::Win32::winuser::WS_EX_TOOLWINDOW;
-use windows_sys::Win32::winuser::WS_EX_TOPMOST;
-use windows_sys::Win32::winuser::WS_POPUP;
+use windows_sys::Win32::UI::WindowsAndMessaging::WM_PAINT;
+use windows_sys::Win32::UI::WindowsAndMessaging::WS_EX_NOACTIVATE;
+use windows_sys::Win32::UI::WindowsAndMessaging::WS_EX_TOOLWINDOW;
+use windows_sys::Win32::UI::WindowsAndMessaging::WS_EX_TOPMOST;
+use windows_sys::Win32::UI::WindowsAndMessaging::WS_POPUP;
 use winsafe::HWND;
 use winsafe::POINT;
 use winsafe::RECT;
@@ -300,14 +300,12 @@ fn show_backdrop(bounds: RECT) -> io::Result<windows_window::Window> {
         .map_err(io::Error::other)?;
     let backdrop = windows_window::Window::new(BACKDROP)
         .style(WS_POPUP)
-        .ex_style((WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).cast_unsigned())
+        .ex_style(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
         .size(bounds.right - bounds.left, bounds.bottom - bounds.top)
         .visible(false)
         .on_message(move |_, message, _, _| {
             let target = painted.borrow();
-            let window = target
-                .as_ref()
-                .filter(|_| message == WM_PAINT.cast_unsigned())?;
+            let window = target.as_ref().filter(|_| message == WM_PAINT)?;
             if let Ok(paint) = window.BeginPaint() {
                 // A failed fill leaves the default background; the capture
                 // check then reports the visible window edges.

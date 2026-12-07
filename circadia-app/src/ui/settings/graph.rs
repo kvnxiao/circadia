@@ -533,7 +533,7 @@ impl Component for Surface {
         self.redraw();
     }
 
-    fn view(&self, _: &SurfaceInput, context: &mut ViewContext<'_, Self>) -> View {
+    fn view(&self, _: &SurfaceInput, context: &mut ViewContext<Self>) -> View {
         let host = self.host.clone();
         let sender = context.sender();
         context.use_effect_guard("composition-host", (), move || {

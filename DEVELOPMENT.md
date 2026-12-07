@@ -127,24 +127,24 @@ External actions use full commit pins. [Dependabot](.github/dependabot.yml) prop
 
 ## Windows dependencies
 
-`Cargo.lock` pins resolved versions. While Reactor is in preview, `windows-reactor`, `windows-window`, and `windows-reactor-setup` track windows-rs `master` through one explicit Git revision. The root `Cargo.toml` sets that revision once in `[workspace.dependencies]`, and every crate uses those entries. Direct Windows bindings also share it so their Rust COM types agree.
+`Cargo.lock` pins resolved versions. While Reactor is in preview, `windows-reactor`, `windows-window`, and `windows-reactor-setup` track windows-rs `master` through one explicit Git revision. The root `Cargo.toml` sets that revision once in `[workspace.dependencies]`, and every crate uses those entries. Circadia's direct dependencies on other windows-rs crates, such as `windows`, `windows-sys`, and `windows-core`, also use it so their Rust COM types agree.
 
-Root patches align crates.io dependencies whose version ranges accept the pinned Windows crates. Dependencies requiring older versions keep them, including `windows-sys` 0.61 in the Night light watcher and `tempfile`. The Night light crates remain published dependencies; Circadia's pin policy does not change the separate `win-nightlight-cli` repository.
+Crates.io dependencies that require other versions of the Windows crates keep those versions. For example, `tempfile` uses `windows-sys` 0.61, and the UI Automation and screen capture crates use `windows` 0.62. When a crates.io dependency's version range accepts a pinned Windows crate's version, add a root `[patch.crates-io]` entry with the same revision so that both resolve to one copy. Circadia reads the Windows error code of a Night light failure by downcasting the failure's error sources to `windows_result::Error`. The downcast succeeds only when the Night light crates resolve `windows-result` to the same package as Circadia. If a new pin's `windows-result` version is outside the Night light crates' version range, update those crates in a separate dependency task before moving the pin. The Night light crates remain published dependencies; Circadia's pin policy does not change the separate `win-nightlight-cli` repository.
 
 ### Updating Reactor
 
 Update the reference pin to the latest windows-rs `master` commit, in one dependency change, at the start of Reactor UI work, when Circadia needs an upstream feature or fix, and before release:
 
 1. Review commits since the current pin for API changes, behavior changes, and replacements for application workarounds.
-2. Update every windows-rs `rev` value in the root `Cargo.toml`, in both `[workspace.dependencies]` and `[patch.crates-io]`, and the lockfile together.
+2. Update every windows-rs `rev` value in the root `Cargo.toml`, including any `[patch.crates-io]` entries, and the lockfile together.
 3. Regenerate the composition bindings and run `just check`. Run affected harness scenarios only with an available desktop and authorization for their documented effects.
 4. Update [Reactor research](docs/research/windows-reactor-ui.md) to the new pin: replace findings that the recheck changed, and keep each finding the recheck did not cover with its existing version label. If the staged runtime changes, recheck [Windows compatibility](docs/research/windows-compatibility.md).
 
-Keep the previous pin when validation fails until the application or upstream dependency resolves the failure. Evaluate a published crate when Reactor leaves preview.
+Keep the previous pin when validation fails until the application or upstream dependency resolves the failure. When Reactor leaves preview, evaluate replacing the Git revision with the published crates.io releases.
 
 ### Generated composition bindings
 
-Circadia generates bindings for public composition and XAML resource APIs absent from Reactor's wrapper. After changing the selected APIs or the Windows pin, use the matching windows-rs checkout:
+Circadia generates bindings for the public `Microsoft.UI.Composition` and WinUI XAML APIs that Reactor's wrapper does not expose. After changing the selected APIs or the Windows pin, use the matching windows-rs checkout:
 
 ```bash
 just composition-bindings /path/to/windows-rs

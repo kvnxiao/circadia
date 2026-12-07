@@ -1,5 +1,5 @@
 ---
-date: 2026-11-19
+date: 2026-12-07
 questions:
   - Which published windows-rs and Reactor versions support Circadia's settings and tray requirements?
   - Can Rust code draw and edit a temperature curve with native WinUI 3 controls?
@@ -10,7 +10,9 @@ questions:
   - Can code outside a Reactor component run a short timer on the UI thread?
 observed-in:
   - Windowless Reactor application probe with Win32 timers attached to the UI thread instead of a window, windows-rs dedbc8b, on Windows 11 build 26300.9974, x86_64, on 2026-11-19
-  - microsoft/windows-rs master dedbc8b2efb869cca8bd7e3635668c273a304c8e (committed 2026-11-16); source inspection, regenerated Circadia composition bindings, automated workspace checks, and graph desktop checks with a simulated Night light backend on Windows 11 build 26300.9974, x86_64, Rust 1.100.0, on 2026-11-16
+  - microsoft/windows-rs master 446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1 (committed 2026-12-07); source inspection, regenerated Circadia composition bindings, automated workspace checks, the Explorer recovery desktop check with live Night light and win-nightlight-lib and win-nightlight-watch 0.5.0, and graph desktop checks with a simulated Night light backend on Windows 11 build 26300.9974, x86_64, Rust 1.100.0, on 2026-12-07
+  - GitHub pull requests microsoft/windows-rs 5433, 5435, 5456, 5461, 5463, 5484, 5503, and 5505, and issues 5323 and 5404, retrieved 2026-12-07
+  - microsoft/windows-rs master dedbc8b2efb869cca8bd7e3635668c273a304c8e (committed 2026-11-16); source inspection on 2026-11-16
   - windows-rs runtime type name probes at 27abacf, c0297e5, dca9053, and f37e2f9, and the settings startup failure in a graph desktop check at f37e2f9, on Windows 11 build 26300.9711, x86_64, Rust 1.100.0, on 2026-11-14
   - GitHub pull requests microsoft/windows-rs 5362 and 5397 retrieved 2026-11-16
   - microsoft/windows-rs master 27abacf80e4d3e60de129d32c559b618faeb1fec (committed 2026-11-05); source inspection on 2026-11-05
@@ -19,6 +21,7 @@ observed-in:
   - microsoft/windows-rs master 3b6bea553787d9419b3fdd29e2c5436666d7325b (retrieved 2026-10-29); Circadia responsive-layout desktop checks on Windows 11 build 26300.9711 at 100% scaling, 2026-10-29
   - microsoft/windows-rs master 0496ec19116f1dac690daf31fcb96769118d9bac (committed 2026-10-24); UI Automation observations from desktop checks of Circadia and both Reactor probes on Windows 11 build 26300.9711 at 100% scaling, 2026-10-24 and 2026-10-27
   - microsoft/windows-rs master ebc5a99d08be3f23cef4d428661357fad3d1c0db (committed 2026-10-23); source inspection and a cargo doc build
+  - Circadia 4672d42 source, tray tooltip and desktop-event delivery
   - Circadia 64a2c95 source, controller cleanup and panic-hook feasibility
   - Circadia 709224c source, startup order, panic hook, and tooltip-limit test
   - Circadia 70a8778 resize comparison with and without WS_EX_COMPOSITED on Windows 11 build 26300.9711 at 100% scaling, 2026-10-31; WinUI issue 5148 and Windows App SDK release notes retrieved 2026-10-31
@@ -35,18 +38,44 @@ recheck-when: Each bump of the reference windows-rs commit, and when Microsoft p
 
 The inspected Git versions of Reactor support an application-owned tray icon and settings windows that can close and reopen without ending the process. Published 0.100.0 ends its window runner when the last window closes. Earlier Git revisions also declared 0.100.0, so a 0.100.0 manifest version does not distinguish the published crate from development source.
 
-Circadia's reference pin is `dedbc8b2efb869cca8bd7e3635668c273a304c8e`, with Windows App SDK runtime 2.6.4. Desktop observations below apply to their stated revisions on Windows 11 build 26300; the frontmatter records each run's full build number. The [compatibility assessment](windows-compatibility.md) supports an intended build 22000 floor; execution on that minimum is unverified.
+Circadia's reference pin is `446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1`, with Windows App SDK runtime 2.6.4. Desktop observations below apply to their stated revisions on Windows 11 build 26300; the frontmatter records each run's full build number. The [compatibility assessment](windows-compatibility.md) supports an intended build 22000 floor; execution on that minimum is unverified.
 
 An experimental probe tested Reactor graph editing with fixed Sunrise 06:00, Sunset 18:00, and Wake 07:00 fixtures and arbitrary point editing. Its scope is controls and pointer behavior. Circadia's generated schedule, automatic saving, and Preview require application checks. Preview plays the daily schedule through Night light and animates its graph. [Settings design support](settings-design-support.md) covers the four-page design, segmented time entry, composition drawing, and finite animations. The [spec](../specs/SPEC.md) defines product behavior.
 
 ## Versions and evidence boundaries
 
-### Reference pin `dedbc8b`
+### Reference pin `446e9e3`
+
+**Source inspection of windows-rs `446e9e3` and Circadia call sites:** the [120-commit comparison](https://github.com/microsoft/windows-rs/compare/dedbc8b2efb869cca8bd7e3635668c273a304c8e...446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1) includes these compatibility changes:
+
+- The `windows` and `windows-sys` crates are generated from the metadata of `windows` 0.62.2 and `windows-sys` 0.61.2 ([PR #5505](https://github.com/microsoft/windows-rs/pull/5505)). Each Win32 namespace module, such as `Win32::UI::WindowsAndMessaging`, compiles only when the Cargo feature with the matching name, such as `Win32_UI_WindowsAndMessaging`, is enabled. Window-message, Win32 error, and locale constants are `u32`, and event-log and power-notification handles are `isize`. Circadia's wrappers convert a Win32 error constant to `i32` where they compare it with the code that `std::io::Error` stores.
+- `windows-bindgen` 0.103.0 generates flat, minimal bindings by default ([PR #5461](https://github.com/microsoft/windows-rs/pull/5461), [PR #5463](https://github.com/microsoft/windows-rs/pull/5463)). A filter that names a class without a member list selects every member of the class. The generator then requires the metadata of every type those members reference. **Observed while regenerating Circadia's bindings:** selecting all of `Microsoft.UI.Xaml.Application` fails without the Windows App SDK resources metadata, with "type not found: Microsoft.Windows.ApplicationModel.Resources.IResourceManager". Circadia's [API list](../../circadia-bindings/api.txt) names a class either with an empty member list, such as `CompositionObject::{}`, or with only the static members that Circadia calls, such as `Application::{Current}`. Separate interface entries, such as `ICompositor::{...}`, select the interface methods Circadia calls. The bindings therefore need only the `Microsoft.UI`, `Microsoft.UI.Xaml`, `Microsoft.Graphics`, and `Windows` metadata, and they define the same public items as the bindings generated at `dedbc8b`.
+- Generated struct and enum bindings define `RuntimeType::NAME`, the fully qualified WinRT type name ([PR #5397](https://github.com/microsoft/windows-rs/pull/5397)). Reactor's native bindings define names such as `Microsoft.UI.Xaml.CornerRadius`, and Circadia's composition bindings define `Windows.UI.Color` and `Microsoft.UI.Composition.CompositionStrokeCap`.
+- `ViewContext` has no lifetime parameter ([PR #5456](https://github.com/microsoft/windows-rs/pull/5456)). The backdrop enum is `SystemBackdrop`, which `WindowVisuals::backdrop` and the `SystemBackdropElement` declaration accept ([PR #5484](https://github.com/microsoft/windows-rs/pull/5484)).
+- COM implementations require `Send + Sync` ([PR #5503](https://github.com/microsoft/windows-rs/pull/5503)). Circadia's only COM implementation, an `IAsyncInfo` cancellation fixture in circadia-winsafe's test support, satisfies that bound.
+- A refused tooltip or image update on an existing notification icon does not end the process. [Failure policy](#failure-policy) describes the retry.
+- Reactor declarations that Circadia does not use include `ScrollView` observation and anchoring, `Border` double-tap and pointer cursor, `DropDownButton` flyouts, `TextBox` appearance, `Button` padding, and window maximization control.
+- Reactor, Canvas, the setup helper, `windows`, and `windows-sys` declare 0.101.0, and `windows-bindgen` declares 0.103.0. The commit hash, not the package version, identifies this update. The setup helper stages Windows App SDK runtime 2.6.4 and WebView2 1.0.4078.44.
+
+**Automated checks at `446e9e3`:** `just check` passes, including workspace and release-mode tests, Clippy, documentation, dependency checks, and composition-binding freshness. Cargo audit reports one warning, about the unmaintained `basic-toml` crate, which does not fail the check.
+
+**Desktop checks at `446e9e3`:**
+
+- `just accept explorer` passes with `win-nightlight-lib` and `win-nightlight-watch` 0.5.0. It runs the lifecycle checks with live Night light, then restarts Explorer once. After the restart, the check verifies one usable tray icon, the tray menu's translated labels, settings activation from the tray, and reapplication of the current Night light temperature, all in the original Circadia process.
+- `just measure graph` and its Preview completion check, `just measure graph --completion-only`, pass. Across 15 samples of the time from a temperature edit to the next graph rendering, the largest is 21.211 ms. Together they cover the Wake/Bedtime-only graph after a solar calculation failure and its recovery, Preview motion and progress, resume, Preview completion, Stop, page exit, minimize, and close. Both scenarios open the settings window, including its `TitleBar`, but do not test dragging the window. They use a simulated Night light backend and do not change Night light.
+
+**Not rechecked at `446e9e3`:**
+
+- The two experimental Reactor probes, one for graph editing and application lifecycle and one for the settings design, and the graph/lifecycle probe's UI Automation smoke test. They last passed at `73c74c0`. The smoke test verified native controls, curve validation, and that the tray process kept running after the graph window closed.
+- The rendered size and sharpness of app icons in Circadia's settings window.
+
+Desktop results and API findings below remain limited to their labeled revisions unless explicitly rechecked at this pin. Clean-machine deployment, hardware suspend/resume, repeated Explorer restarts while the tray tooltip changes, and the screen color that Night light actually produces require separate validation.
+
+### Findings last checked at `dedbc8b`
 
 **Source inspection of windows-rs `dedbc8b` and Circadia call sites:** the [57-commit comparison](https://github.com/microsoft/windows-rs/compare/27abacf80e4d3e60de129d32c559b618faeb1fec...dedbc8b2efb869cca8bd7e3635668c273a304c8e) includes these compatibility changes:
 
 - Generated delegate constructors and event wrappers require `Send + Sync` captures. Circadia's callbacks for location-request completion and progress rendering satisfy that bound.
-- Generated COM interfaces use shared macros and revised ownership code. Circadia's private composition bindings come from this revision's `windows-bindgen`; `just check` regenerates them and fails if the committed file differs.
 - `Rect` is defined by `windows-numerics` and remains re-exported by `windows-canvas`. Canvas no longer re-exports text types; Circadia does not import those types. Its graph uses the Canvas functions that draw into a composition visual, which did not change.
 - An animated Canvas receives its Direct3D device through `device_factory` instead of `animated_with_device`. Circadia draws through a composition surface and does not call the removed constructor. The new frame-submission and pointer-routing APIs are not needed for its graph, which has no point editing.
 - Reactor permits a component to return another component as its root view without panicking. It also fixes two defects: callbacks triggered by its own property writes, and a crash when a list row whose native control already exists changes control type. Declaration expansion uses copy-on-write to reduce copying. These changes affect framework behavior; they do not establish a measured Circadia performance improvement.
@@ -54,25 +83,9 @@ An experimental probe tested Reactor graph editing with fixed Sunrise 06:00, Sun
 - A component's message queue has no fixed capacity, and a send fails only after the host closes. `ComponentTask::is_rejected` and `ComponentTimer::is_rejected` are removed; Circadia does not call them.
 - WinUI theme transitions on panel children replace the per-control `exit_fade` and `exit_transition` declarations. Circadia does not declare exit transitions.
 - Canvas propagates drawing-completion errors through render targets and swap chains. Changes to `windows-core` and `windows-future` repair COM ownership, delegate capture, and async-waker lifetime problems.
-- When the setup helper stages runtime files for a custom Cargo profile, such as Circadia's `testrelease`, it finds that profile's output directory. The staged Windows App SDK runtime remains 2.6.4, and WebView2 remains 1.0.4078.44.
-- Reactor and Canvas still declare 0.101.0; the setup helper declares 0.100.1. The commit hash, not the package version, identifies this update.
-- Reactor's notification-icon module and its application host, which makes the tray calls, are identical to `27abacf`. The documented tray failure policy still applies.
+- When the setup helper stages runtime files for a custom Cargo profile, such as Circadia's `testrelease`, it finds that profile's output directory.
 
-**Source inspection of windows-rs `dedbc8b`:** bindings that `windows-bindgen` generates in its minimal mode emit `RuntimeType::NAME`, the fully qualified WinRT type name, for structs and enums ([PR #5397](https://github.com/microsoft/windows-rs/pull/5397)). Reactor's native bindings, `windows-numerics`, `windows-time`, and Circadia's composition bindings include these names, such as `Microsoft.UI.Xaml.CornerRadius`.
-
-**Runtime type name probes at `27abacf`, `c0297e5`, `dca9053`, and `f37e2f9`:** revisions from `dca9053` ([PR #5362](https://github.com/microsoft/windows-rs/pull/5362)) through `f37e2f9` lack those names. They report a struct or enum boxed in a WinRT `IReference` object as ``Windows.Foundation.IReference`1<>`` through `IPropertyValue`. At `f37e2f9`, WinUI rejects that name with `HRESULT 0x80000011`, "Typename has an invalid format". Reactor then panics at `native/winui/adapter.rs:118` while applying native UI properties, and Circadia's settings startup aborts with exit code `0xC0000409`. A pin in that range is incompatible with Circadia's settings window.
-
-**Automated checks at `dedbc8b`:** `just check` passes, including workspace and release-mode tests, Clippy, documentation, dependency checks, and composition-binding freshness. Cargo audit reports five warnings about unmaintained or unsound crates, which do not fail the check.
-
-**Desktop checks at `dedbc8b`:** `just measure graph` and its Preview completion check, `just measure graph --completion-only`, pass. Together they cover graph-latency samples, solar fallback and recovery, Preview motion and progress, resume, Preview completion, Stop, page exit, minimize, and close. Both scenarios open the settings window, including its `TitleBar`, but do not test dragging the window. They use a simulated Night light backend and do not change Night light.
-
-**Not rechecked at `dedbc8b`:**
-
-- The two experimental Reactor probes, one for graph editing and application lifecycle and one for the settings design, and the graph/lifecycle probe's UI Automation smoke test. They last passed at `73c74c0`. The smoke test verified native controls, curve validation, and that the tray process kept running after the graph window closed.
-- The rendered size and sharpness of app icons in Circadia's settings window.
-
-Desktop results and API findings below remain limited to their labeled revisions unless explicitly rechecked at this pin. Clean-machine deployment, hardware suspend/resume, Explorer restart, and the screen color that Night light actually produces require separate validation.
-
+**Runtime type name probes at `27abacf`, `c0297e5`, `dca9053`, and `f37e2f9`:** revisions from `dca9053` ([PR #5362](https://github.com/microsoft/windows-rs/pull/5362)) through `f37e2f9` do not define `RuntimeType::NAME` for structs and enums. They report a struct or enum boxed in a WinRT `IReference` object as ``Windows.Foundation.IReference`1<>`` through `IPropertyValue`. At `f37e2f9`, WinUI rejects that name with `HRESULT 0x80000011`, "Typename has an invalid format". Reactor then panics at `native/winui/adapter.rs:118` while applying native UI properties, and Circadia's settings startup aborts with exit code `0xC0000409`. A pin in that range is incompatible with Circadia's settings window.
 ### Findings last checked at `27abacf`
 
 **Source inspection of windows-rs `27abacf`:**
@@ -80,7 +93,7 @@ Desktop results and API findings below remain limited to their labeled revisions
 - `ComponentContext` has a lifetime parameter and an `input` accessor that returns the input passed to the current `create`, `input_changed`, or `update` call. Circadia writes `ComponentContext<'_, Self>` because the workspace warns on elided lifetimes in paths.
 - `TitleBar` turns on WinUI's `AutoRefreshDragRegions` when it attaches, so its drag regions follow content updates. Circadia's settings window declares a `TitleBar`.
 - A bitmap loaded from bytes decodes once its control is live, at the control's rendered size, and each image source serves one control at a time. Circadia shows app icons from PNG bytes.
-- Generated Win32 buffer parameters take a pointer and a count, and generated Win32 COM implementation traits return `HRESULT`. Circadia's `windows-canvas`, `windows`, and `windows-sys` calls compile unchanged; the only interface Circadia implements is the WinRT `IAsyncInfo`.
+- Generated Win32 buffer parameters take a pointer and a count, and generated Win32 COM implementation traits return `HRESULT`.
 
 ### Window resizing and tray menu animation
 
@@ -145,17 +158,23 @@ The application uses one explicit Git pin while Reactor is in preview. [Dependen
 - The completion callback for an explicit operation, such as a focus request, receives an error value.
 - Work that a shutting-down dispatcher rejects is dropped.
 
-**Source inspection of windows-rs `27abacf`:** the native application layer drops notification-icon events beyond its queue capacity.
+**Source inspection of windows-rs `446e9e3`:** the native application layer drops notification-icon events beyond its queue capacity.
 
 **Observed in windows-rs `27abacf`:** Reactor runs reconciliation, rendering, and event dispatch on the UI thread inside COM delegate `Invoke` functions declared `unsafe extern "system"`, WinUI event handlers, and the `windows-window` [window procedure](https://github.com/microsoft/windows-rs/blob/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/window/src/window.rs#L433), which states that handlers run without `catch_unwind` so that a panic aborts at that boundary intentionally. The Reactor library outside its test support has no `catch_unwind`, `set_hook`, or thread creation. A panic therefore never unwinds back through Circadia's `Drop` implementations. Declaration-builder assertions, such as the one requiring finite `Line` coordinates, run inside Circadia's `view` and also abort.
 
-Panic sites that Circadia can reach in windows-rs `27abacf`, from the [application declarations](https://github.com/microsoft/windows-rs/blob/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/reactor/src/application.rs#L127), the [menu key validation](https://github.com/microsoft/windows-rs/blob/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/reactor/src/ir.rs#L220), the [native application layer](https://github.com/microsoft/windows-rs/blob/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/reactor/src/native/app/application.rs#L196), and the [notification icon](https://github.com/microsoft/windows-rs/blob/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/reactor/src/native/notifyicon/mod.rs):
+Panic sites that Circadia can reach in windows-rs `446e9e3`, from the [application declarations](https://github.com/microsoft/windows-rs/blob/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/reactor/src/application.rs#L124), the [menu key validation](https://github.com/microsoft/windows-rs/blob/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/reactor/src/ir.rs#L220), the [native application layer](https://github.com/microsoft/windows-rs/blob/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/reactor/src/native/app/application.rs#L181), and the [notification icon](https://github.com/microsoft/windows-rs/blob/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/reactor/src/native/notifyicon/mod.rs):
 
 - Duplicate window, icon, or menu keys, and `show_window` with an undeclared key.
 - A tooltip of 128 or more UTF-16 code units, or one with a NUL character.
-- A failed `Shell_NotifyIconW` call on each tooltip change, for example while Explorer is restarting. Circadia's tooltip is "Circadia: " followed by the first line of its status summary, so the tooltip changes whenever that line changes. **Observed in a Circadia 0.1.0 log built with windows-rs `73c74c0` on build 26300:** one run recorded a suspend and then a panic at Reactor's `native/app/application.rs:202`, the `unwrap` of the `NotifyIcon::set_tooltip` result, with `E_FAIL` and the message "failed to update notification-area icon". The log has no resume record between the suspend and the panic. The next launch, two minutes later, added its icon normally. `Shell_NotifyIconW` reports failure only as `FALSE`, and Reactor reports every such failure as `E_FAIL`, so the log does not identify the cause.
-- A missing or unloadable `.ico` file, or an unavailable notification area, when the first render adds the icon, and a failed re-add after `TaskbarCreated`.
-- A native failure while opening or activating a settings window, or while showing or hiding the tray menu.
+- A missing or unloadable `.ico` file.
+- A failed `Shell_NotifyIconW` call when the first render adds the icon, or when Reactor adds it again after `TaskbarCreated`.
+- A native failure while opening or activating a settings window, or while creating, showing, or hiding the tray menu host.
+
+**Source inspection of windows-rs `446e9e3`:** when `Shell_NotifyIconW` refuses to change the tooltip or image of an existing icon, Reactor keeps the tooltip or image that the Shell last accepted and writes a message to standard error ([PR #5433](https://github.com/microsoft/windows-rs/pull/5433), [PR #5435](https://github.com/microsoft/windows-rs/pull/5435)). A refusal does not schedule a render. Reactor applies the declared tooltip or image again on the next application render, which follows each batch of application messages. [Issue #5404](https://github.com/microsoft/windows-rs/issues/5404), which remains open, tracks Shell failures for notification icons. A maintainer comment there describes refusals during initial registration and during recovery after `TaskbarCreated` as work separate from the tooltip and image fixes.
+
+**Source inspection of Circadia `4672d42`, with inference:** Circadia's tooltip is "Circadia: " followed by the first line of its status summary, so the tooltip changes whenever that line changes. Circadia's hidden window delivers state changes from its background workers, resume, and `TaskbarCreated` to the application as messages, so the next such message retries a refused tooltip. Circadia's executable uses the Windows subsystem, so it has no console. When Explorer or sign-in startup launches it without inherited standard handles, Reactor's standard-error message is discarded. Circadia's log does not record a refusal in any launch.
+
+**Observed in a Circadia 0.1.0 log built with windows-rs `73c74c0` on build 26300:** the Shell refused a tooltip update after a suspend. The run recorded a suspend and then a panic at Reactor's `native/app/application.rs:202`, the `unwrap` of the `NotifyIcon::set_tooltip` result, with `E_FAIL` and the message "failed to update notification-area icon". The log has no resume record between the suspend and the panic. The next launch, two minutes later, added its icon normally. `Shell_NotifyIconW` reports failure only as `FALSE`, and Reactor at that revision reported every such failure as `E_FAIL`, so the log does not identify the cause.
 
 **Source inspection of windows-rs `27abacf` and Circadia `709224c`:** Reactor's application host calls the application's `create` before the first `render`. Circadia's `create` queues a start message instead of starting the controller, so the controller starts after the first render adds the tray icon, and a startup icon failure cannot follow Night light writes.
 
@@ -167,9 +186,8 @@ Panic sites that Circadia can reach in windows-rs `27abacf`, from the [applicati
 | :-- | :-- | :-- |
 | Accept the risk and document it | Nothing beyond the current behavior. | A Reactor native failure leaves Night light at the last written temperature until the user changes it or Circadia runs again. |
 | Panic hook that requests controller exit and waits a bounded time (Circadia `709224c` installs one) | A best-effort preview cleanup and off request for panics on any thread other than the controller. | Must skip waiting on the controller thread, avoid UI-thread state, tolerate a second call, and chain to the previous hook. Does not cover a controller-thread panic, stack overflow, an external `__fastfail`, forced termination, or a native call that outlasts the wait. |
-| Remove reachable panic paths in Circadia (Circadia `709224c` has a tooltip-limit unit test and starts the controller after the tray icon exists) | Declaration panics become test failures, and a startup icon failure no longer follows Night light writes. | Native Shell failures stay possible. |
-| Static tray tooltip | Removes the panic on tooltip changes. | Conflicts with the required status tooltip. |
-| Upstream request | A narrow request, such as tolerating `Shell_NotifyIconW` failure while Explorer is absent, is plausible. | Reactor's fail-fast policy rejects rollback and error propagation in general. |
+| Remove reachable panic paths in Circadia (Circadia `709224c` has a tooltip-limit unit test and starts the controller after the tray icon exists) | Declaration panics become test failures, and a tray-icon failure at startup occurs before any Night light write. | Shell failures during icon registration and after `TaskbarCreated`, and native menu failures, stay possible. |
+| Upstream request | Reactor retries a refused tooltip or image update on an existing icon; registration and `TaskbarCreated` refusals remain open in [issue #5404](https://github.com/microsoft/windows-rs/issues/5404). | Reactor's fail-fast policy rejects rollback and error propagation in general. |
 | Watchdog process or service | Not applicable. | Excluded by the spec's non-goals. |
 
 The [panic-cleanup contract](../specs/control.md#req-panic-cleanup--turn-night-light-off-after-an-internal-error) uses bounded controller cleanup before process termination. It does not guarantee cleanup after a controller-thread panic, stack overflow, forced termination, or a native call that exceeds the wait. [Crash logging](crash-logging.md) records complementary crash evidence.
@@ -245,13 +263,13 @@ The selected visual direction is Windows 11 Fluent Design, with the Windows Sett
 
 Microsoft recommends Mica for long-lived windows and settings. It derives a subtle, opaque tint from the wallpaper and system theme. Acrylic provides translucency for temporary surfaces. Mica Alt has stronger wallpaper tinting and is useful for tabbed window designs; ordinary Mica is the selected target here. These material distinctions follow [Microsoft's Mica guidance](https://learn.microsoft.com/en-us/windows/apps/design/style/mica) and [Acrylic guidance](https://learn.microsoft.com/en-us/windows/apps/design/style/acrylic).
 
-Published 0.100.0 and windows-rs `27abacf` expose the following configuration, which Circadia's settings window uses:
+Circadia's settings window uses the following configuration, which windows-rs `446e9e3` exposes. Published 0.100.0 has the same configuration with the backdrop enum named `WindowBackdrop`.
 
 ```rust
 context.window_visuals(
     WindowVisuals::new()
         .theme(WindowTheme::System)
-        .backdrop(WindowBackdrop::Mica),
+        .backdrop(SystemBackdrop::Mica),
 );
 ```
 
@@ -264,7 +282,8 @@ The MVP can use this styling now. Native launch tests exercise the Mica configur
 - [Published Reactor source at its package revision](https://github.com/microsoft/windows-rs/tree/a57cc321bfdbac6bb98c488ba49f399da8fcb98a/crates/libs/reactor): inspected Cargo package source, especially `src/app.rs`, `src/generated.rs`, `src/element.rs`, and `src/reference.rs`.
 - [Reactor source at `27abacf`](https://github.com/microsoft/windows-rs/tree/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/reactor): inspected `public-api.txt`, `src/application.rs`, `src/declaration.rs`, `src/component/context.rs`, `src/native/app/application.rs`, `src/native/notifyicon/mod.rs`, `src/native/transient_menu.rs`, and `src/native/winui/`; the [setup helper](https://github.com/microsoft/windows-rs/tree/27abacf80e4d3e60de129d32c559b618faeb1fec/crates/libs/reactor-setup); and the [contributor instructions](https://github.com/microsoft/windows-rs/blob/27abacf80e4d3e60de129d32c559b618faeb1fec/.github/copilot-instructions.md).
 - [Reactor source at `ebc5a99`](https://github.com/microsoft/windows-rs/tree/ebc5a99d08be3f23cef4d428661357fad3d1c0db/crates/libs/reactor): inspected public and generated declarations and the control schema.
-- windows-rs issues [4923](https://github.com/microsoft/windows-rs/issues/4923), [4976](https://github.com/microsoft/windows-rs/issues/4976), and [5137](https://github.com/microsoft/windows-rs/issues/5137).
+- [Reactor source at `446e9e3`](https://github.com/microsoft/windows-rs/tree/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/reactor): inspected `public-api.txt`, `src/application.rs`, `src/ir.rs`, `src/component/context.rs`, `src/native/app/application.rs`, and `src/native/notifyicon/mod.rs`; the [setup helper](https://github.com/microsoft/windows-rs/tree/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/reactor-setup); and [`windows-bindgen`](https://github.com/microsoft/windows-rs/tree/446e9e3f6f4a4f70e8b7870a97406eeabfcee9a1/crates/libs/bindgen) filter documentation in `src/lib.rs`.
+- windows-rs issues [4923](https://github.com/microsoft/windows-rs/issues/4923), [4976](https://github.com/microsoft/windows-rs/issues/4976), [5137](https://github.com/microsoft/windows-rs/issues/5137), [5323](https://github.com/microsoft/windows-rs/issues/5323), and [5404](https://github.com/microsoft/windows-rs/issues/5404).
 - WinUI [`NumberBox.cpp` at `2b337b4`](https://github.com/microsoft/microsoft-ui-xaml/blob/2b337b4b13f39dd6071da66dcffe4b3ae4ff4e86/controls/dev/NumberBox/NumberBox.cpp): value commit and coercion.
 - Microsoft Learn: [TextBox.TextChanged](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.controls.textbox.textchanged) and [TitleBarHeightOption](https://learn.microsoft.com/en-us/windows/windows-app-sdk/api/winrt/microsoft.ui.windowing.titlebarheightoption).
 - Rust 1.99.0 standard library source, `library/std/src/sys/pal/windows/mod.rs`, `abort_internal`.

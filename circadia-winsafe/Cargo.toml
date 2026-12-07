@@ -16,13 +16,13 @@ windows-core = { workspace = true, optional = true }
 windows-future = { workspace = true, optional = true }
 windows-window.workspace = true
 windows-result.workspace = true
-windows-sys = { workspace = true, features = ["datetimeapi", "errhandlingapi", "minwinbase", "ntstatus", "powerbase", "realtimeapiset", "shared", "shellapi", "shlobj_core", "stringapiset", "synchapi", "timezoneapi", "verrsrc", "winbase", "windef", "winerror", "winevt", "winnls", "winnt", "winternl", "winuser", "winver", "wtsapi32"] }
+windows-sys = { workspace = true, features = ["Wdk_System_SystemInformation", "Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_EventLog", "Win32_System_Kernel", "Win32_System_Power", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_Threading", "Win32_System_Time", "Win32_System_WindowsProgramming", "Win32_UI_Accessibility", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 win-nightlight-watch.workspace = true
 winsafe.workspace = true
 
 [dev-dependencies]
 proc-macro2 = "1"
-syn = { version = "2", features = ["full", "visit"] }
+syn = { version = "3", features = ["full", "visit"] }
 
 [lints]
 workspace = true

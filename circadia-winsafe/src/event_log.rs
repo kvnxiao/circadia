@@ -2,16 +2,16 @@
 
 use std::io;
 use std::marker::PhantomData;
-use windows_sys::Win32::winerror::ERROR_INSUFFICIENT_BUFFER;
-use windows_sys::Win32::winerror::ERROR_NO_MORE_ITEMS;
-use windows_sys::Win32::winevt::EVT_HANDLE;
-use windows_sys::Win32::winevt::EvtClose;
-use windows_sys::Win32::winevt::EvtNext;
-use windows_sys::Win32::winevt::EvtQuery;
-use windows_sys::Win32::winevt::EvtQueryChannelPath;
-use windows_sys::Win32::winevt::EvtQueryReverseDirection;
-use windows_sys::Win32::winevt::EvtRender;
-use windows_sys::Win32::winevt::EvtRenderEventXml;
+use windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
+use windows_sys::Win32::Foundation::ERROR_NO_MORE_ITEMS;
+use windows_sys::Win32::System::EventLog::EVT_HANDLE;
+use windows_sys::Win32::System::EventLog::EvtClose;
+use windows_sys::Win32::System::EventLog::EvtNext;
+use windows_sys::Win32::System::EventLog::EvtQuery;
+use windows_sys::Win32::System::EventLog::EvtQueryChannelPath;
+use windows_sys::Win32::System::EventLog::EvtQueryReverseDirection;
+use windows_sys::Win32::System::EventLog::EvtRender;
+use windows_sys::Win32::System::EventLog::EvtRenderEventXml;
 
 struct Handle<'query>(EVT_HANDLE, PhantomData<&'query Query>);
 
@@ -62,13 +62,13 @@ impl Query {
         // this synchronous call; a zero session selects the local computer.
         let results = unsafe {
             EvtQuery(
-                std::ptr::null_mut(),
+                0,
                 channel.as_ptr(),
                 xpath.as_ptr(),
-                (EvtQueryChannelPath | EvtQueryReverseDirection).cast_unsigned(),
+                EvtQueryChannelPath | EvtQueryReverseDirection,
             )
         };
-        if results.is_null() {
+        if results == 0 {
             return Err(io::Error::last_os_error());
         }
         Ok(Self(Handle(results, PhantomData)))
@@ -82,7 +82,7 @@ impl Query {
     /// failure.
     #[expect(unsafe_code, reason = "receive owned handles in a fixed-size array")]
     pub fn next_batch<const N: usize>(&mut self, timeout_ms: u32) -> io::Result<Vec<Event<'_>>> {
-        let mut raw = [std::ptr::null_mut(); N];
+        let mut raw: [EVT_HANDLE; N] = [0; N];
         let mut returned = 0_u32;
         let capacity = u32::try_from(raw.len()).map_err(io::Error::other)?;
         // EvtNext fails with ERROR_TIMEOUT when the filtered scan has not
@@ -102,7 +102,7 @@ impl Query {
         };
         if found == 0 {
             let error = io::Error::last_os_error();
-            return if error.raw_os_error() == Some(ERROR_NO_MORE_ITEMS) {
+            return if error.raw_os_error() == Some(ERROR_NO_MORE_ITEMS.cast_signed()) {
                 Ok(Vec::new())
             } else {
                 Err(error)
@@ -130,9 +130,9 @@ impl Event<'_> {
             // and both outputs remain valid for the synchronous call.
             if unsafe {
                 EvtRender(
-                    std::ptr::null_mut(),
+                    0,
                     self.0.0,
-                    EvtRenderEventXml.cast_unsigned(),
+                    EvtRenderEventXml,
                     size,
                     buffer.as_mut_ptr().cast(),
                     used,
@@ -171,7 +171,7 @@ fn render_xml(
                 ));
             }
             Err(error)
-                if error.raw_os_error() == Some(ERROR_INSUFFICIENT_BUFFER)
+                if error.raw_os_error() == Some(ERROR_INSUFFICIENT_BUFFER.cast_signed())
                     && units > buffer.len() =>
             {
                 buffer.resize(units, 0);
@@ -213,7 +213,9 @@ mod tests {
             calls += 1;
             *bytes = u32::try_from(size_of_val(record.as_slice())).expect("test size fits DWORD");
             if buffer.len() < record.len() {
-                return Err(io::Error::from_raw_os_error(ERROR_INSUFFICIENT_BUFFER));
+                return Err(io::Error::from_raw_os_error(
+                    ERROR_INSUFFICIENT_BUFFER.cast_signed(),
+                ));
             }
             buffer.copy_from_slice(&record);
             Ok(())
@@ -234,8 +236,8 @@ mod tests {
             assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         }
         for code in [
-            ERROR_INSUFFICIENT_BUFFER,
-            windows_sys::Win32::winerror::ERROR_ACCESS_DENIED,
+            ERROR_INSUFFICIENT_BUFFER.cast_signed(),
+            windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED.cast_signed(),
         ] {
             let error = render_xml(|_, _| Err(io::Error::from_raw_os_error(code)))
                 .expect_err("failed render");

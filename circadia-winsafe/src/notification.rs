@@ -2,13 +2,13 @@
 
 use std::io;
 use std::rc::Rc;
-use windows_sys::Win32::winuser::DEVICE_NOTIFY_WINDOW_HANDLE;
-use windows_sys::Win32::winuser::HPOWERNOTIFY;
-use windows_sys::Win32::winuser::RegisterSuspendResumeNotification;
-use windows_sys::Win32::winuser::UnregisterSuspendResumeNotification;
-use windows_sys::Win32::wtsapi32::NOTIFY_FOR_THIS_SESSION;
-use windows_sys::Win32::wtsapi32::WTSRegisterSessionNotification;
-use windows_sys::Win32::wtsapi32::WTSUnRegisterSessionNotification;
+use windows_sys::Win32::System::Power::HPOWERNOTIFY;
+use windows_sys::Win32::System::Power::RegisterSuspendResumeNotification;
+use windows_sys::Win32::System::Power::UnregisterSuspendResumeNotification;
+use windows_sys::Win32::System::RemoteDesktop::NOTIFY_FOR_THIS_SESSION;
+use windows_sys::Win32::System::RemoteDesktop::WTSRegisterSessionNotification;
+use windows_sys::Win32::System::RemoteDesktop::WTSUnRegisterSessionNotification;
+use windows_sys::Win32::UI::WindowsAndMessaging::DEVICE_NOTIFY_WINDOW_HANDLE;
 use windows_window::Window;
 
 /// Unregister suspend/resume notifications before releasing the receiving
@@ -31,12 +31,9 @@ impl PowerRegistration {
         // SAFETY: The owner keeps this window alive until the registration
         // drops.
         let registration = unsafe {
-            RegisterSuspendResumeNotification(
-                window.hwnd(),
-                DEVICE_NOTIFY_WINDOW_HANDLE.cast_unsigned(),
-            )
+            RegisterSuspendResumeNotification(window.hwnd(), DEVICE_NOTIFY_WINDOW_HANDLE)
         };
-        if registration.is_null() {
+        if registration == 0 {
             return Err(io::Error::last_os_error());
         }
         Ok(Self {
@@ -68,12 +65,8 @@ impl SessionRegistration {
     )]
     pub fn new(window: Rc<Window>) -> io::Result<Self> {
         // SAFETY: The owner unregisters before destroying the receiving window.
-        if unsafe {
-            WTSRegisterSessionNotification(
-                window.hwnd().cast(),
-                NOTIFY_FOR_THIS_SESSION.cast_unsigned(),
-            )
-        } == 0
+        if unsafe { WTSRegisterSessionNotification(window.hwnd().cast(), NOTIFY_FOR_THIS_SESSION) }
+            == 0
         {
             return Err(io::Error::last_os_error());
         }

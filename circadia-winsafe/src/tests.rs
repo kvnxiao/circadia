@@ -14,7 +14,7 @@ impl<'ast> Visit<'ast> for UnsafeSites {
     }
 
     fn visit_signature(&mut self, node: &'ast syn::Signature) {
-        self.0 += usize::from(node.unsafety.is_some());
+        self.0 += usize::from(matches!(node.safety, syn::Safety::Unsafe(_)));
         syn::visit::visit_signature(self, node);
     }
 

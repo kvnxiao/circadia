@@ -613,9 +613,9 @@ fn optional_scroll(
         // Error::empty().
         Err(error)
             if error.code() == 0
-                || error.code() == windows_sys::Win32::winerror::E_NOINTERFACE
+                || error.code() == windows_sys::Win32::Foundation::E_NOINTERFACE
                 || error.code().cast_unsigned()
-                    == windows::Win32::uiautomationcoreapi::UIA_E_NOTSUPPORTED =>
+                    == windows_sys::Win32::UI::Accessibility::UIA_E_NOTSUPPORTED =>
         {
             Ok(None)
         }
@@ -807,8 +807,8 @@ pub(crate) fn wait_until<T>(
                 .is_some_and(|source| {
                     matches!(
                         source.code().cast_unsigned(),
-                        windows::Win32::uiautomationcoreapi::UIA_E_ELEMENTNOTAVAILABLE
-                            | windows::Win32::uiautomationcoreapi::UIA_E_TIMEOUT
+                        windows_sys::Win32::UI::Accessibility::UIA_E_ELEMENTNOTAVAILABLE
+                            | windows_sys::Win32::UI::Accessibility::UIA_E_TIMEOUT
                     )
                 }) =>
         {
@@ -841,12 +841,12 @@ pub(crate) fn click_point(x: i32, y: i32) -> io::Result<()> {
 mod tests {
     use super::*;
     use test_case::test_case;
-    use windows::Win32::uiautomationcoreapi::UIA_E_ELEMENTNOTAVAILABLE;
-    use windows::Win32::uiautomationcoreapi::UIA_E_TIMEOUT;
+    use windows_sys::Win32::UI::Accessibility::UIA_E_ELEMENTNOTAVAILABLE;
+    use windows_sys::Win32::UI::Accessibility::UIA_E_TIMEOUT;
 
     #[test_case(0 ; "null successful pattern")]
-    #[test_case(windows_sys::Win32::winerror::E_NOINTERFACE.cast_unsigned() ; "unsupported interface")]
-    #[test_case(windows::Win32::uiautomationcoreapi::UIA_E_NOTSUPPORTED ; "unsupported pattern")]
+    #[test_case(windows_sys::Win32::Foundation::E_NOINTERFACE.cast_unsigned() ; "unsupported interface")]
+    #[test_case(windows_sys::Win32::UI::Accessibility::UIA_E_NOTSUPPORTED ; "unsupported pattern")]
     fn absent_scroll_patterns_are_skipped(code: u32) {
         let error = uiautomation::Error::new(code.cast_signed(), "automation fixture");
         assert!(matches!(optional_scroll(Err(error)), Ok(None)));

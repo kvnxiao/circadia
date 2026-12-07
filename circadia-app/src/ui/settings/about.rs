@@ -58,7 +58,7 @@ fn identity(text: &Text) -> View {
         .into()
 }
 
-pub(super) fn view(settings: &Settings, context: &ViewContext<'_, Settings>) -> Vec<View> {
+pub(super) fn view(settings: &Settings, context: &ViewContext<Settings>) -> Vec<View> {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let checking = settings.input.updates.status == Status::Checking;
@@ -131,7 +131,7 @@ pub(super) fn view(settings: &Settings, context: &ViewContext<'_, Settings>) -> 
     result
 }
 
-fn links(settings: &Settings, context: &ViewContext<'_, Settings>) -> View {
+fn links(settings: &Settings, context: &ViewContext<Settings>) -> View {
     let text = &settings.input.text;
     bind_text!(fl, text);
     StackPanel::new()
@@ -204,7 +204,7 @@ pub(super) fn update_banner(state: &updates::State, text: &Text) -> Option<Updat
     })
 }
 
-fn banner(settings: &Settings, context: &ViewContext<'_, Settings>) -> Option<View> {
+fn banner(settings: &Settings, context: &ViewContext<Settings>) -> Option<View> {
     let text = &settings.input.text;
     bind_text!(fl, text);
     let banner = update_banner(&settings.input.updates, text)?;

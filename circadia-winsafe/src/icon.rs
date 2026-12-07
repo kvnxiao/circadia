@@ -3,11 +3,11 @@
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
-use windows_sys::Win32::shlobj_core::SHDefExtractIconW;
-use windows_sys::Win32::windef::HICON;
-use windows_sys::Win32::winerror::ERROR_RESOURCE_DATA_NOT_FOUND;
-use windows_sys::Win32::winerror::ERROR_RESOURCE_TYPE_NOT_FOUND;
-use windows_sys::Win32::winerror::S_FALSE;
+use windows_sys::Win32::Foundation::ERROR_RESOURCE_DATA_NOT_FOUND;
+use windows_sys::Win32::Foundation::ERROR_RESOURCE_TYPE_NOT_FOUND;
+use windows_sys::Win32::Foundation::S_FALSE;
+use windows_sys::Win32::UI::Shell::SHDefExtractIconW;
+use windows_sys::Win32::UI::WindowsAndMessaging::HICON;
 use winsafe::co;
 use winsafe::guard::DeleteObjectGuard;
 use winsafe::guard::DestroyIconGuard;
@@ -47,7 +47,7 @@ pub fn extract(path: &Path, index: i32, pixels: u16) -> io::Result<Option<Destro
             let error = io::Error::last_os_error();
             let missing = [ERROR_RESOURCE_TYPE_NOT_FOUND, ERROR_RESOURCE_DATA_NOT_FOUND]
                 .into_iter()
-                .any(|code| error.raw_os_error() == Some(code));
+                .any(|code| error.raw_os_error() == Some(code.cast_signed()));
             if missing {
                 Ok(None)
             } else {
