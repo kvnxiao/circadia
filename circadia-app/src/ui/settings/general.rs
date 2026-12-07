@@ -402,6 +402,7 @@ pub(super) fn switch(
             .is_enabled(settings.input.model.editable())
             .automation_id(id)
             .automation_name(name)
+            .automation_full_description(settings.description(field))
             .on_toggled(
                 context.callback(move |on| Message::Edit(vec![(field, FieldValue::Switch(on))])),
             ),
@@ -477,6 +478,7 @@ fn language_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
         .is_enabled(model.editable())
         .automation_id(automation_id::LANGUAGE)
         .automation_name(&title)
+        .automation_full_description(settings.description(Field::InterfaceLanguage))
         .on_selection_changed(context.callback(Message::Language))
         .into();
     let mut rows = vec![

@@ -43,6 +43,7 @@ const REFOCUS_DELAY: Duration = Duration::from_millis(50);
 pub(super) struct PickerInput {
     pub(super) id: &'static str,
     pub(super) field: String,
+    pub(super) description: String,
     pub(super) minute: u16,
     pub(super) text: Rc<Text>,
     pub(super) region: Rc<RegionalFormat>,
@@ -54,6 +55,7 @@ impl PartialEq for PickerInput {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
             && self.field == other.field
+            && self.description == other.description
             && self.minute == other.minute
             && Rc::ptr_eq(&self.text, &other.text)
             && Rc::ptr_eq(&self.region, &other.region)
@@ -427,6 +429,7 @@ impl Component for TimePicker {
                 field = input.field.as_str(),
                 time = time
             ))
+            .automation_full_description(&input.description)
             .on_click(context.message(Message::Opening))
             .content(
                 Grid::new()

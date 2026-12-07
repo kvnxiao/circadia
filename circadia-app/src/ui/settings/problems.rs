@@ -59,6 +59,14 @@ pub(super) enum Feedback {
     Note(String),
 }
 
+impl Feedback {
+    pub(super) fn into_message(self) -> String {
+        match self {
+            Self::Error(message) | Self::Note(message) => message,
+        }
+    }
+}
+
 pub(super) fn page(field: Field) -> Page {
     match field {
         Field::Wake

@@ -380,7 +380,7 @@ The window never opens a dialog to report an error. Microsoft recommends showing
 - When a value is valid on its own but conflicts with another setting, its message names that conflict, for example "Bedtime 3600 K in the settings file is higher than Morning and evening. Using 2400 K from your last saved settings."
 - A list entry with an invalid filename, path restriction, or regular expression, or a duplicate rule scope, has the critical-color border on its card and a message below its executable name. Examples: "Invalid window title pattern. This entry matches nothing until you fix it." and "This rule is listed twice. Remove one copy."
 - A key missing from the settings file shows a note below its field instead of an error: an informational glyph and Caption text in secondary color, for example "Not in the settings file. Using 300 ms from your last saved settings." The note does not mark the navigation item and ends after the next save.
-- The field reports itself as invalid to assistive technology, and the message is its accessible description. Screen readers announce the message when it appears.
+- The error or note below a control, including a control in a dialog, is that control's accessible description. A list entry's error is text in its card and does not describe a control. Screen readers announce the error or note when it appears or changes.
 - The page's navigation item shows the [error marker](#navigation-pane).
 
 ### Banner for invalid fields on other pages
@@ -424,7 +424,7 @@ A feature message is a nested row directly below the card's header row, visible 
 ### Order and announcements
 
 - From top to bottom: page title, app-wide banners (the first one is the problem the navigation status line names), the banner for other pages, then the page's cards.
-- Screen readers announce each banner, field message, and feature message when it appears, changes, or disappears.
+- Screen readers announce each banner, field error or note, and feature message when it appears or changes.
 - One accessible status text announces management mode, schedule phase, failures, and recovery on every page without interrupting current screen-reader speech. Changing temperatures, progress percentages, and playback clocks remain available on demand without automatic announcements.
 - Screen readers announce the Preview state caption when it changes, without interrupting current speech: "Starting the preview…" when the user selects Preview, "Previewing" without the changing time and temperature when playback begins, and the Ready or Blocked caption when Preview ends.
 - A banner does not appear and disappear in quick succession, so the page does not flash or jump. Source: [InfoBar: Enter and exit usability](https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/infobar#enter-and-exit-usability).

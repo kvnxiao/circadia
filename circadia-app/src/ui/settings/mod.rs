@@ -1272,6 +1272,16 @@ impl Settings {
         })
     }
 
+    pub(super) fn description(&self, field: Field) -> String {
+        problems::feedback(
+            &self.input.model,
+            &self.input.text,
+            &self.input.region,
+            field,
+        )
+        .map_or_else(String::new, Feedback::into_message)
+    }
+
     fn with_feedback(&self, field: Field, control: View) -> Vec<View> {
         std::iter::once(control)
             .chain(self.feedback(field))
@@ -1302,6 +1312,7 @@ impl Settings {
             range.step as f64,
         );
         let editable = self.input.model.editable();
+        let description = self.description(field);
         let mut controls: Vec<View> = Vec::new();
         if let Some(slider) = slider {
             let slider_width = 220.0;
@@ -1315,6 +1326,7 @@ impl Settings {
                 .is_enabled(editable)
                 .automation_id(slider)
                 .automation_name(title)
+                .automation_full_description(&description)
                 .on_value_changed(
                     context.callback(move |value| Message::Number(field, Some(value))),
                 );
@@ -1355,6 +1367,7 @@ impl Settings {
                 .is_enabled(editable)
                 .automation_id(number)
                 .automation_name(title)
+                .automation_full_description(description)
                 .vertical_alignment(VerticalAlignment::Top)
                 .on_value_changed(context.callback(move |value| Message::Number(field, value)))
                 .into(),

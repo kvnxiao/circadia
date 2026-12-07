@@ -955,6 +955,9 @@ fn management_card(settings: &Settings, context: &ViewContext<Settings>) -> View
                             .is_enabled(view.enabled)
                             .automation_id(automation_id::MANAGE)
                             .automation_name(title)
+                            .automation_full_description(
+                                settings.description(Field::ManageNightLight),
+                            )
                             .on_toggled(context.callback(Message::Manage)),
                     )
                     .into(),
@@ -1034,6 +1037,7 @@ fn picker(
     View::component::<TimePicker>(PickerInput {
         id,
         field: name,
+        description: settings.description(field),
         minute: settings.input.model.clock(field),
         text: Rc::clone(text),
         region: Rc::clone(&settings.input.region),

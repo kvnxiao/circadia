@@ -500,6 +500,22 @@ impl Automation {
             .transpose()
     }
 
+    pub(crate) fn description(
+        &self,
+        window: &winsafe::HWND,
+        process: u32,
+        id: &str,
+    ) -> io::Result<Option<String>> {
+        self.find(window, process, id)?
+            .map(|element| {
+                element
+                    .get_property_value(uiautomation::types::UIProperty::FullDescription)
+                    .and_then(TryInto::try_into)
+                    .map_err(io::Error::other)
+            })
+            .transpose()
+    }
+
     pub(crate) fn controls_within(
         &self,
         window: &winsafe::HWND,
