@@ -1103,6 +1103,79 @@ fn solar_timing_without_coordinates_takes_the_backup_coordinates() {
 }
 
 #[test]
+fn an_inconsistent_solar_group_takes_a_backup_group_saved_without_coordinates() {
+    let file = file(|table| {
+        set(table, "solar_timing", true);
+        set(table, "sunrise", false);
+        set(table, "sunset", true);
+        table.remove("coordinates");
+    });
+    let backup = self::file(|table| {
+        set(table, "solar_timing", false);
+        set(table, "sunrise", false);
+        set(table, "sunset", true);
+        table.remove("coordinates");
+    });
+    let (config, report) = load(&file, Some(&backup)).expect("usable file");
+    let input = config.input();
+    assert!(!input.solar_timing && !input.sunrise && input.sunset);
+    assert_eq!(input.coordinates, None);
+    assert_eq!(
+        report.marks,
+        BTreeMap::from([(
+            Field::SolarTiming,
+            mark("true", FieldErrorKind::CoordinatesRequired, Source::Backup)
+        )])
+    );
+    assert!(report.missing.is_empty(), "{:?}", report.missing);
+}
+
+#[test_case(true, None; "solar timing without coordinates")]
+#[test_case(false, Some("x"); "malformed coordinates")]
+fn an_inconsistent_solar_group_ignores_a_backup_group_that_is_inconsistent_or_invalid(
+    backup_solar_timing: bool,
+    backup_coordinates: Option<&str>,
+) {
+    let file = file(|table| {
+        set(table, "solar_timing", true);
+        set(table, "sunrise", false);
+        set(table, "sunset", true);
+        table.remove("coordinates");
+    });
+    let backup = self::file(|table| {
+        set(table, "solar_timing", backup_solar_timing);
+        set(table, "sunrise", false);
+        set(table, "sunset", true);
+        table.remove("coordinates");
+        if let Some(coordinates) = backup_coordinates {
+            set(table, "coordinates", coordinates);
+        }
+    });
+    let (config, report) = load(&file, Some(&backup)).expect("usable file");
+    let input = config.input();
+    assert!(!input.solar_timing && input.sunrise && input.sunset);
+    assert_eq!(input.coordinates, None);
+    assert_eq!(
+        report.marks,
+        BTreeMap::from([
+            (
+                Field::SolarTiming,
+                mark("true", FieldErrorKind::CoordinatesRequired, Source::Default)
+            ),
+            (
+                Field::Sunrise,
+                mark(
+                    "false",
+                    FieldErrorKind::CoordinatesRequired,
+                    Source::Default
+                )
+            ),
+        ])
+    );
+    assert!(report.missing.is_empty(), "{:?}", report.missing);
+}
+
+#[test]
 fn a_file_without_the_solar_switches_loads_them_off_and_reports_them_missing() {
     let file = file(|table| {
         table.remove("solar_timing");
