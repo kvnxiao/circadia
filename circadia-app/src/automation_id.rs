@@ -60,6 +60,9 @@ identifiers! {
     PANE_STATUS = "pane-status";
     /// Semantic status announcement independent of navigation visibility.
     STATUS_ANNOUNCEMENT = "status-announcement";
+    /// Announcement of the field, feature, or dialog messages that appeared or
+    /// changed most recently.
+    MESSAGE_ANNOUNCEMENT = "message-announcement";
     /// Navigation item of the Schedule page.
     NAV_SCHEDULE = "nav-schedule";
     /// Navigation item of the App suppression page.

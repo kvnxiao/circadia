@@ -1,5 +1,40 @@
 use super::*;
 use std::collections::BTreeMap;
+use test_case::test_case;
+
+fn shown(messages: &[(&str, &str)]) -> BTreeMap<String, String> {
+    messages
+        .iter()
+        .map(|(id, text)| ((*id).to_owned(), (*text).to_owned()))
+        .collect()
+}
+
+#[test_case(&[], &[], &[("wake", "Wake error")], &[("wake", "Wake error")]; "a message that appears")]
+#[test_case(&[], &[("wake", "Wake error"), ("sleep", "Old")], &[("wake", "Wake error"), ("sleep", "New")], &[("sleep", "New")]; "only the message whose text changed")]
+#[test_case(&[], &[], &[("wake", "Wake error"), ("sleep", "Sleep error")], &[("sleep", "Sleep error"), ("wake", "Wake error")]; "messages that appear together")]
+#[test_case(&[("wake", "Wake error")], &[("wake", "Wake error")], &[("wake", "Wake error")], &[("wake", "Wake error")]; "an unchanged message keeps its announcement")]
+#[test_case(&[("wake", "Wake error")], &[("wake", "Wake error"), ("sleep", "Sleep error")], &[("sleep", "Sleep error")], &[]; "a message that disappears ends its announcement")]
+#[test_case(&[("sleep", "Sleep error"), ("wake", "Wake error")], &[("sleep", "Sleep error"), ("wake", "Wake error")], &[("sleep", "Sleep error")], &[]; "a message that disappears ends an announcement it shares")]
+#[test_case(&[("wake", "Wake error")], &[("wake", "Wake error")], &[], &[]; "no message remains")]
+fn announced_messages_are_the_latest_that_appeared_or_changed_while_they_show(
+    previous: &[(&str, &str)],
+    before: &[(&str, &str)],
+    after: &[(&str, &str)],
+    expected: &[(&str, &str)],
+) {
+    assert_eq!(
+        announced(&shown(previous), &shown(before), &shown(after)),
+        shown(expected)
+    );
+}
+
+#[test]
+fn a_message_shown_again_after_it_disappears_is_announced_again() {
+    let error = shown(&[("wake", "Wake error")]);
+    let cleared = announced(&error, &error, &BTreeMap::new());
+    assert!(cleared.is_empty());
+    assert_eq!(announced(&cleared, &BTreeMap::new(), &error), error);
+}
 
 #[test]
 fn a_write_is_due_200_ms_after_the_last_edit_in_a_series() {

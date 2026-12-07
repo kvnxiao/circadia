@@ -482,6 +482,39 @@ struct NumberControls<'a> {
     unit: String,
 }
 
+fn announced(
+    previous: &BTreeMap<String, String>,
+    before: &BTreeMap<String, String>,
+    after: &BTreeMap<String, String>,
+) -> BTreeMap<String, String> {
+    let changed: BTreeMap<String, String> = after
+        .iter()
+        .filter(|&(id, text)| before.get(id) != Some(text))
+        .map(|(id, text)| (id.clone(), text.clone()))
+        .collect();
+    if !changed.is_empty() {
+        changed
+    } else if previous
+        .iter()
+        .all(|(id, text)| after.get(id) == Some(text))
+    {
+        previous.clone()
+    } else {
+        BTreeMap::new()
+    }
+}
+
+fn hidden_announcement(text: String, id: &str, live: AutomationLiveSetting) -> View {
+    widgets::caption(&text)
+        .automation_id(id)
+        .automation_name(text)
+        .automation_live_setting(live)
+        .opacity(0.0)
+        .width(1.0)
+        .height(1.0)
+        .into()
+}
+
 fn number_edits(field: Field, value: Option<f64>) -> Option<Vec<(Field, FieldValue)>> {
     value.map(|value| vec![(field, FieldValue::Number(field.limit(value)))])
 }
@@ -583,6 +616,7 @@ pub(super) struct Settings {
     accents: [windows_reactor::Color; 2],
     graph: Option<Calculation>,
     graphics: graph::Graphics,
+    announced: BTreeMap<String, String>,
     #[cfg(feature = "graph-measurement")]
     _rendering: Option<windows_core::EventRevoker>,
 }
@@ -1049,14 +1083,81 @@ impl Settings {
             },
             Timestamp::now(),
         );
-        widgets::caption(&announcement)
-            .automation_id(automation_id::STATUS_ANNOUNCEMENT)
-            .automation_name(announcement)
-            .automation_live_setting(AutomationLiveSetting::Polite)
-            .opacity(0.0)
-            .width(1.0)
-            .height(1.0)
-            .into()
+        hidden_announcement(
+            announcement,
+            automation_id::STATUS_ANNOUNCEMENT,
+            AutomationLiveSetting::Polite,
+        )
+    }
+
+    fn messages(&self) -> BTreeMap<String, String> {
+        let (model, text, region) = (&self.input.model, &self.input.text, &self.input.region);
+        let mut messages: BTreeMap<String, String> = Field::ALL
+            .into_iter()
+            .filter_map(
+                |field| match schedule::solar_feedback(model, text, region, field)? {
+                    Feedback::Error(message) => {
+                        Some((automation_id::field_message(field), message))
+                    }
+                    Feedback::Note(_) => None,
+                },
+            )
+            .collect();
+        messages.extend(
+            schedule::solar_messages(
+                model,
+                text,
+                region,
+                self.input.location.failure,
+                Instant::now(),
+                Timestamp::now(),
+            )
+            .into_iter()
+            .map(|(name, message)| (automation_id::row(&name), message.text)),
+        );
+        let sign_in = general::current_sign_in(self)
+            .message
+            .map(|message| message.text);
+        let restart = general::restart_prompt(model, text)
+            .map(|prompt| format!("{} {}", prompt.title, prompt.description));
+        let add = self
+            .dialog
+            .as_ref()
+            .and_then(|dialog| apps::dialog_view(model, text, region, dialog).message);
+        let (title, path) = self.title_dialog.as_ref().map_or((None, None), |dialog| {
+            let view = apps::title_dialog_view(model, text, dialog);
+            (view.error, view.path_error)
+        });
+        let sign_in_row = automation_id::row(automation_id::SIGN_IN);
+        messages.extend(
+            [
+                (sign_in_row.as_str(), sign_in),
+                (automation_id::RESTART_PROMPT, restart),
+                (automation_id::DIALOG_MESSAGE, add),
+                (automation_id::TITLE_DIALOG_ERROR, title),
+                (automation_id::RULE_PATH_ERROR, path),
+            ]
+            .into_iter()
+            .filter_map(|(id, message)| Some((id.to_owned(), message?))),
+        );
+        messages
+    }
+
+    // Reactor raises LiveRegionChanged only when the text of an existing live
+    // region changes, not for an element created with its text, so messages
+    // that appear are announced through this region.
+    fn message_announcement(&self) -> View {
+        let announcement = self
+            .announced
+            .values()
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join(" ");
+        hidden_announcement(
+            announcement,
+            automation_id::MESSAGE_ANNOUNCEMENT,
+            AutomationLiveSetting::Assertive,
+        )
     }
 
     fn nav_item(&self, page: Page, marked: bool) -> windows_reactor::KeyedView {
@@ -1334,6 +1435,7 @@ impl Component for Settings {
             accents: progress::accent_colors(),
             graph: graph::retained(None, input.model.calculation.as_ref()),
             graphics: graph::Graphics::default(),
+            announced: BTreeMap::new(),
             #[cfg(feature = "graph-measurement")]
             _rendering: super::measurement::subscribe(),
         };
@@ -1343,6 +1445,7 @@ impl Component for Settings {
     }
 
     fn input_changed(&mut self, input: &Input, context: &ComponentContext<'_, Self>) {
+        let messages = self.messages();
         if input.visual_revision != self.input.visual_revision {
             self.accents = progress::accent_colors();
         }
@@ -1363,6 +1466,7 @@ impl Component for Settings {
             let _closed = context.close_window();
             return;
         }
+        self.announced = announced(&self.announced, &messages, &self.messages());
         self.animate(context);
         self.request_icons();
     }
@@ -1437,7 +1541,11 @@ impl Component for Settings {
             | Message::TitleText(_)
             | Message::TitleRegex(_)
             | Message::UseTitle
-            | Message::TitleClosed(_)) => self.app_message(message, context),
+            | Message::TitleClosed(_)) => {
+                let messages = self.messages();
+                self.app_message(message, context);
+                self.announced = announced(&self.announced, &messages, &self.messages());
+            }
         }
         self.animate(context);
         self.request_icons();
@@ -1521,7 +1629,12 @@ impl Component for Settings {
             );
         Grid::new()
             .rows([GridLength::Auto, GridLength::STAR])
-            .children((self.title_bar(context), navigation, self.announcement()))
+            .children((
+                self.title_bar(context),
+                navigation,
+                self.announcement(),
+                self.message_announcement(),
+            ))
             .content_dialog(schedule::consent_dialog(&text, self.consent, context))
     }
 }

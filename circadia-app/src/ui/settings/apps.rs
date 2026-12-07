@@ -1577,7 +1577,6 @@ fn add_dialog(settings: &Settings, context: &ViewContext<Settings>) -> ContentDi
             widgets::caption(message)
                 .margin(Thickness::new(0.0, 4.0, 0.0, 0.0))
                 .automation_id(automation_id::DIALOG_MESSAGE)
-                .automation_live_setting(windows_reactor::AutomationLiveSetting::Polite)
                 .into(),
         );
     }
