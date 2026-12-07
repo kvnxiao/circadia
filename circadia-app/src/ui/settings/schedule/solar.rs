@@ -377,6 +377,16 @@ fn nested(content: impl Into<View>, id: &str) -> View {
     widgets::nested(id).content(content).into()
 }
 
+fn solar_description(settings: &Settings, field: Field) -> String {
+    solar_feedback(
+        &settings.input.model,
+        &settings.input.text,
+        &settings.input.region,
+        field,
+    )
+    .map_or_else(String::new, Feedback::into_message)
+}
+
 fn with_solar_feedback(settings: &Settings, field: Field, content: View) -> View {
     let feedback = solar_feedback(
         &settings.input.model,
@@ -443,6 +453,7 @@ fn solar_check(
                         .vertical_alignment(VerticalAlignment::Center)
                         .automation_id(id)
                         .automation_name(&label)
+                        .automation_full_description(solar_description(settings, field))
                         .on_is_checked_changed(context.callback(move |checked: Option<bool>| {
                             Message::Edit(vec![(field, FieldValue::Switch(checked == Some(true)))])
                         })),
@@ -509,6 +520,10 @@ fn location_row(settings: &Settings, context: &ViewContext<Settings>) -> View {
                                 .is_enabled(solar_options_enabled(model))
                                 .automation_id(automation_id::USE_WINDOWS_LOCATION)
                                 .automation_name(title)
+                                .automation_full_description(solar_description(
+                                    settings,
+                                    Field::UseWindowsLocation,
+                                ))
                                 .on_toggled(context.callback(Message::WindowsLocation)),
                         )
                         .into(),
@@ -555,6 +570,10 @@ fn coordinate_field(
                         .is_enabled(enabled)
                         .automation_id(axis.id())
                         .automation_name(label)
+                        .automation_full_description(solar_description(
+                            settings,
+                            Field::Coordinates,
+                        ))
                         .on_text_changed(context.callback(move |text: Rc<str>| {
                             Message::CoordinateText(axis, text.to_string())
                         })),
@@ -639,6 +658,10 @@ pub(super) fn solar_card(settings: &Settings, context: &ViewContext<Settings>) -
                             .is_enabled(model.editable())
                             .automation_id(automation_id::SOLAR_TIMING)
                             .automation_name(&title)
+                            .automation_full_description(solar_description(
+                                settings,
+                                Field::SolarTiming,
+                            ))
                             .on_toggled(context.callback(|on| {
                                 Message::Edit(vec![(Field::SolarTiming, FieldValue::Switch(on))])
                             })),

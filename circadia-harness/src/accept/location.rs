@@ -1,3 +1,4 @@
+use crate::accept::settings::require_descriptions;
 use crate::accept::settings::saved;
 use crate::support::app::report;
 use crate::support::app::require;
@@ -29,7 +30,7 @@ pub(crate) fn exercise(
     )?;
     automation.toggle(settings, process, automation_id::SOLAR_TIMING)?;
     let message = automation_id::field_message(Field::Coordinates);
-    wait("solar timing without coordinates asks for them", || {
+    let request = wait("solar timing without coordinates asks for them", || {
         automation.text(settings, process, &message)
     })?;
     wait("coordinate fields are editable", || {
@@ -37,6 +38,8 @@ pub(crate) fn exercise(
             .enabled(settings, process, automation_id::LATITUDE)?
             .filter(|enabled| *enabled))
     })?;
+    let coordinates = [automation_id::LATITUDE, automation_id::LONGITUDE];
+    require_descriptions(automation, settings, process, &coordinates, &request)?;
     require(
         !saved(directory)?.solar_timing,
         "solar timing without coordinates was written",
@@ -66,6 +69,7 @@ pub(crate) fn exercise(
             .is_none()
             .then_some(()))
     })?;
+    require_descriptions(automation, settings, process, &coordinates, "")?;
     automation.toggle(settings, process, automation_id::SOLAR_TIMING)?;
     wait(
         "solar timing off is written with the coordinates kept",

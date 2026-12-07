@@ -380,6 +380,22 @@ fn check_autosave(
     Ok(())
 }
 
+pub(crate) fn require_descriptions(
+    automation: &Automation,
+    settings: &HWND,
+    process: u32,
+    ids: &[&str],
+    expected: &str,
+) -> io::Result<()> {
+    for id in ids {
+        require(
+            automation.description(settings, process, id)?.as_deref() == Some(expected),
+            &format!("the accessible description of {id} is not {expected:?}"),
+        )?;
+    }
+    Ok(())
+}
+
 fn check_conflict(
     automation: &Automation,
     native: &Nightlight,
@@ -389,9 +405,11 @@ fn check_conflict(
 ) -> io::Result<()> {
     let message = automation_id::field_message(Field::DaytimeKelvin);
     automation.set_number(settings, process, automation_id::DAYTIME_NUMBER, 2500.0)?;
-    wait("conflicting Daytime reports its error", || {
+    let error = wait("conflicting Daytime reports its error", || {
         automation.text(settings, process, &message)
     })?;
+    let daytime = [automation_id::DAYTIME_NUMBER, automation_id::DAYTIME_SLIDER];
+    require_descriptions(automation, settings, process, &daytime, &error)?;
     wait("conflicting input blocks Preview", || {
         Ok(automation
             .enabled(settings, process, automation_id::PREVIEW)?
@@ -409,6 +427,7 @@ fn check_conflict(
             .is_none()
             .then_some(()))
     })?;
+    require_descriptions(automation, settings, process, &daytime, "")?;
     wait("corrected input restores Preview", || {
         Ok(automation
             .enabled(settings, process, automation_id::PREVIEW)?

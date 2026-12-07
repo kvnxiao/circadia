@@ -1609,11 +1609,13 @@ fn restriction_fields(
     context: &ViewContext<Settings>,
 ) -> Vec<View> {
     bind_text!(fl, text);
+    let path_error = view.path_error.as_deref().unwrap_or_default();
     let mut field: Vec<View> = vec![
         CheckBox::new()
             .is_checked(view.restricted)
             .automation_id(automation_id::RULE_RESTRICTION)
             .automation_name(fl!("installation-only"))
+            .automation_full_description(if view.restricted { "" } else { path_error })
             .content(widgets::body(fl!("installation-only")))
             .on_is_checked_changed(
                 context
@@ -1631,6 +1633,7 @@ fn restriction_fields(
             Button::new()
                 .horizontal_alignment(HorizontalAlignment::Right)
                 .automation_id(automation_id::RULE_BROWSE)
+                .automation_full_description(path_error)
                 .content(fl!("installation-browse"))
                 .on_click(context.message(Message::Browse))
                 .into(),
@@ -1663,6 +1666,7 @@ fn title_dialog(settings: &Settings, context: &ViewContext<Settings>) -> Content
             .text(&view.text)
             .automation_id(automation_id::TITLE_DIALOG_TEXT)
             .automation_name(&view.label)
+            .automation_full_description(view.error.as_deref().unwrap_or_default())
             .on_text_changed(
                 context.callback(|text: std::rc::Rc<str>| Message::TitleText(text.to_string())),
             )
