@@ -26,8 +26,8 @@ fn temperature_edits_reuse_title_matchers_without_changing_matching() {
     assert!(errors.is_empty());
     assert_eq!(edited.input().sleep_kelvin, 2200);
     assert!(std::ptr::eq(
-        config.titles(Field::Suppression),
-        edited.titles(Field::Suppression)
+        config.titles(AppList::Suppression),
+        edited.titles(AppList::Suppression)
     ));
     assert!(
         edited
@@ -463,7 +463,7 @@ fn an_entry_that_is_not_a_plain_file_name_is_invalid_and_matches_nothing(name: &
     .validate()
     .expect("an invalid entry does not reject the configuration");
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [Some(EntryProblem::Invalid)]
     );
     assert!(config.has_entry_problems());
@@ -627,12 +627,12 @@ fn path_scopes_distinguish_global_and_installations_and_mark_normalized_duplicat
         ..ConfigInput::default()
     });
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [None, None, None]
     );
     assert_eq!(
         config.add_entries(
-            Field::Suppression,
+            AppList::Suppression,
             [a.clone()
                 .with_path(Some(r"\\?\c:\A\dir\..\BROWSER.EXE".into()))],
             "circadia.exe"
@@ -645,7 +645,7 @@ fn path_scopes_distinguish_global_and_installations_and_mark_normalized_duplicat
     };
     let duplicate = input.validate().expect("usable marked entries");
     assert_eq!(
-        duplicate.entry_problems(Field::Suppression),
+        duplicate.entry_problems(AppList::Suppression),
         [Some(EntryProblem::Duplicate), Some(EntryProblem::Duplicate)]
     );
     let serialized = toml::to_string(&config.input()).expect("serialize");
@@ -757,7 +757,7 @@ fn unicode_filename_normalization_agrees_with_its_original_restricted_path() {
             ..ConfigInput::default()
         });
         let path = ExecutablePath::new(path).expect("valid Unicode filename");
-        assert_eq!(config.entry_problems(Field::Suppression), [None]);
+        assert_eq!(config.entry_problems(AppList::Suppression), [None]);
         assert!(
             config
                 .classify_path(name, Some(&path), None, "circadia.exe")
@@ -798,7 +798,7 @@ fn ordinal_filename_identity_agrees_across_restrictions_duplicates_and_matching(
     );
     assert_eq!(
         config.add_entries(
-            Field::Suppression,
+            AppList::Suppression,
             [AppEntry::new("σ.exe", "Duplicate").with_path(Some(r"C:\Apps\Σ.exe".into()))],
             "circadia.exe"
         ),
@@ -816,7 +816,7 @@ fn ordinal_filename_identity_agrees_across_restrictions_duplicates_and_matching(
     assert!(
         dotted
             .add_entries(
-                Field::Suppression,
+                AppList::Suppression,
                 [AppEntry::new("i\u{307}.exe", "Combining dot")],
                 "circadia.exe"
             )
@@ -1436,7 +1436,7 @@ fn duplicate_entries_are_both_marked_still_match_and_removing_either_clears_both
     let (config, report) = load(&file, None).expect("usable file");
     assert!(report.marks.is_empty(), "{:?}", report.marks);
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [Some(EntryProblem::Duplicate), Some(EntryProblem::Duplicate)]
     );
     assert!(config.has_entry_problems());
@@ -1446,14 +1446,14 @@ fn duplicate_entries_are_both_marked_still_match_and_removing_either_clears_both
             .included()
     );
     for removed in 0..2 {
-        let mut remaining = config.entries(Field::Suppression).to_vec();
+        let mut remaining = config.entries(AppList::Suppression).to_vec();
         remaining.remove(removed);
         let (edited, errors) = apply_inputs(
             &config,
             &inputs(&[(Field::Suppression, FieldValue::Apps(remaining))]),
         );
         assert!(errors.is_empty(), "{errors:?}");
-        assert_eq!(edited.entry_problems(Field::Suppression), [None]);
+        assert_eq!(edited.entry_problems(AppList::Suppression), [None]);
         assert!(!edited.has_entry_problems());
         assert!(
             edited
@@ -1476,11 +1476,11 @@ fn a_loaded_entry_without_a_plain_file_name_is_marked_and_matches_nothing(execut
     let (config, report) = load(&file, None).expect("usable file");
     assert!(report.marks.is_empty(), "{:?}", report.marks);
     assert_eq!(
-        config.entries(Field::Suppression),
+        config.entries(AppList::Suppression),
         [AppEntry::new(executable, "Game")]
     );
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [Some(EntryProblem::Invalid)]
     );
     assert!(
@@ -1501,7 +1501,7 @@ fn a_loaded_entry_with_a_value_of_the_wrong_type_is_marked_and_matches_nothing()
     let (config, report) = load(&file, None).expect("usable file");
     assert!(report.marks.is_empty(), "{:?}", report.marks);
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [Some(EntryProblem::Invalid)]
     );
     assert!(
@@ -1523,7 +1523,7 @@ fn a_loaded_file_name_is_normalized_for_matching_and_keeps_its_display_name() {
     let (config, report) = load(&file, None).expect("usable file");
     assert_eq!(report, untitled_suppression());
     assert_eq!(
-        config.entries(Field::Suppression),
+        config.entries(AppList::Suppression),
         [AppEntry::new("game.exe", "Game")]
     );
     assert!(
@@ -1563,9 +1563,9 @@ fn the_shared_host_on_the_suppression_list_stays_inactive_without_a_mark() {
     );
 }
 
-#[test_case(Field::Suppression; "suppression list")]
-#[test_case(Field::Exclusions; "exclusion list")]
-fn adding_a_listed_file_name_reports_already_listed_without_a_change(list: Field) {
+#[test_case(AppList::Suppression; "suppression list")]
+#[test_case(AppList::Exclusions; "exclusion list")]
+fn adding_a_listed_file_name_reports_already_listed_without_a_change(list: AppList) {
     let config = ConfigInput {
         suppression: apps(&["game.exe"]),
         exclusions: apps(&["game.exe"]),
@@ -1586,11 +1586,11 @@ fn adding_a_listed_file_name_reports_already_listed_without_a_change(list: Field
     );
 }
 
-#[test_case(Field::Suppression, "ApplicationFrameHost.exe"; "shared host to suppression")]
-#[test_case(Field::Exclusions, "applicationframehost.exe"; "shared host to exclusions")]
-#[test_case(Field::Suppression, "NIGHT-COLORS.EXE"; "renamed binary to suppression")]
-#[test_case(Field::Exclusions, "night-colors.exe"; "renamed binary to exclusions")]
-fn adding_a_fixed_exclusion_reports_it_without_a_change(list: Field, executable: &str) {
+#[test_case(AppList::Suppression, "ApplicationFrameHost.exe"; "shared host to suppression")]
+#[test_case(AppList::Exclusions, "applicationframehost.exe"; "shared host to exclusions")]
+#[test_case(AppList::Suppression, "NIGHT-COLORS.EXE"; "renamed binary to suppression")]
+#[test_case(AppList::Exclusions, "night-colors.exe"; "renamed binary to exclusions")]
+fn adding_a_fixed_exclusion_reports_it_without_a_change(list: AppList, executable: &str) {
     assert_eq!(
         Config::default().add_entries(
             list,
@@ -1601,13 +1601,13 @@ fn adding_a_fixed_exclusion_reports_it_without_a_change(list: Field, executable:
     );
 }
 
-#[test_case(Field::Suppression, "StartMenuExperienceHost.exe"; "start to suppression")]
-#[test_case(Field::Exclusions, "searchhost.exe"; "search to exclusions")]
-#[test_case(Field::Suppression, "SHELLEXPERIENCEHOST.EXE"; "notification center to suppression")]
-#[test_case(Field::Exclusions, "ShellHost.exe"; "quick settings to exclusions")]
-#[test_case(Field::Suppression, "gamebar.exe"; "game bar to suppression")]
-#[test_case(Field::Exclusions, "GameBar.exe"; "game bar to exclusions")]
-fn adding_a_shell_host_reports_it_without_a_change(list: Field, executable: &str) {
+#[test_case(AppList::Suppression, "StartMenuExperienceHost.exe"; "start to suppression")]
+#[test_case(AppList::Exclusions, "searchhost.exe"; "search to exclusions")]
+#[test_case(AppList::Suppression, "SHELLEXPERIENCEHOST.EXE"; "notification center to suppression")]
+#[test_case(AppList::Exclusions, "ShellHost.exe"; "quick settings to exclusions")]
+#[test_case(AppList::Suppression, "gamebar.exe"; "game bar to suppression")]
+#[test_case(AppList::Exclusions, "GameBar.exe"; "game bar to exclusions")]
+fn adding_a_shell_host_reports_it_without_a_change(list: AppList, executable: &str) {
     assert_eq!(
         Config::default().add_entries(
             list,
@@ -1635,14 +1635,14 @@ fn a_loaded_shell_host_entry_stays_and_its_suppression_entry_is_inactive() {
     let (config, report) = load(&file, None).expect("shell host entries load");
     assert!(report.marks.is_empty(), "{:?}", report.marks);
     assert_eq!(
-        config.entries(Field::Suppression),
+        config.entries(AppList::Suppression),
         [
             AppEntry::new("gamebar.exe", "Game Bar"),
             AppEntry::new("game.exe", "Game")
         ]
     );
     assert_eq!(
-        config.entries(Field::Exclusions),
+        config.entries(AppList::Exclusions),
         [AppEntry::new("searchhost.exe", "Search")]
     );
     assert!(config.inactive(&AppEntry::new("gamebar.exe", "Game Bar"), "circadia.exe"));
@@ -1653,7 +1653,7 @@ fn a_loaded_shell_host_entry_stays_and_its_suppression_entry_is_inactive() {
 fn adding_a_path_reports_an_invalid_file_name() {
     assert_eq!(
         Config::default().add_entries(
-            Field::Suppression,
+            AppList::Suppression,
             [AppEntry::new("C:\\Games\\game.exe", "Game")],
             "circadia.exe"
         ),
@@ -1666,7 +1666,7 @@ fn adding_two_apps_appends_both_and_a_repeated_one_adds_nothing() {
     let config = Config::default();
     assert_eq!(
         config.add_entries(
-            Field::Exclusions,
+            AppList::Exclusions,
             [AppEntry::new("a.exe", "A"), AppEntry::new("b.exe", "B")],
             "circadia.exe"
         ),
@@ -1677,7 +1677,7 @@ fn adding_two_apps_appends_both_and_a_repeated_one_adds_nothing() {
     );
     assert_eq!(
         config.add_entries(
-            Field::Exclusions,
+            AppList::Exclusions,
             [AppEntry::new("a.exe", "A"), AppEntry::new("A.EXE", "A")],
             "circadia.exe"
         ),
@@ -1811,7 +1811,7 @@ fn empty_text_has_no_condition_whatever_the_expression_option() {
     let config = lists(&[("javaw.exe", "", true)], &[]);
     assert!(matches(&config, "javaw.exe", Some("anything")));
     assert!(matches(&config, "javaw.exe", None));
-    assert_eq!(config.entry_problems(Field::Suppression), [None]);
+    assert_eq!(config.entry_problems(AppList::Suppression), [None]);
     assert!(valid_title("", true));
 }
 
@@ -1849,11 +1849,11 @@ fn a_loaded_invalid_expression_is_marked_and_matches_nothing_until_cleared() {
     let (config, report) = load(&file, None).expect("usable file");
     assert_eq!(report, LoadReport::default());
     assert_eq!(
-        config.entries(Field::Suppression),
+        config.entries(AppList::Suppression),
         [AppEntry::new("javaw.exe", "Java").with_title("minecraft(", true)]
     );
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [Some(EntryProblem::Expression)]
     );
     assert!(config.has_entry_problems());
@@ -1902,7 +1902,7 @@ fn an_entry_without_title_keys_has_no_condition_and_reports_both_missing_keys() 
     assert!(!config.has_entry_problems());
     assert!(matches(&config, "javaw.exe", None));
     assert_eq!(
-        config.entries(Field::Exclusions),
+        config.entries(AppList::Exclusions),
         [AppEntry::new("idea64.exe", "IntelliJ").with_title("Settings", false)]
     );
 }
@@ -1932,7 +1932,7 @@ fn a_title_or_option_of_the_wrong_type_marks_the_condition_until_it_is_replaced(
     let (config, report) = load(&file, None).expect("usable file");
     assert!(report.marks.is_empty() && report.missing_entry_keys.is_empty());
     assert_eq!(
-        config.entry_problems(Field::Suppression),
+        config.entry_problems(AppList::Suppression),
         [
             Some(EntryProblem::Expression),
             Some(EntryProblem::Expression)
@@ -1942,7 +1942,7 @@ fn a_title_or_option_of_the_wrong_type_marks_the_condition_until_it_is_replaced(
     assert!(!matches(&config, "game.exe", None));
     let mut input = config.input().clone();
     let entries: Vec<AppEntry> = config
-        .entries(Field::Suppression)
+        .entries(AppList::Suppression)
         .iter()
         .cloned()
         .map(|entry| entry.with_title("", false))
@@ -1951,7 +1951,7 @@ fn a_title_or_option_of_the_wrong_type_marks_the_condition_until_it_is_replaced(
         .set(Field::Suppression, FieldValue::Apps(entries))
         .expect("list value");
     let corrected = input.validate().expect("valid config");
-    assert_eq!(corrected.entry_problems(Field::Suppression), [None, None]);
+    assert_eq!(corrected.entry_problems(AppList::Suppression), [None, None]);
     assert!(matches(&corrected, "javaw.exe", None));
 }
 

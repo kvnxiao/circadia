@@ -106,7 +106,7 @@ fn a_late_name_updates_only_rules_still_using_its_source_path() {
     let global = AppEntry::new("browser.exe", "browser.exe");
     configuration
         .add(
-            Field::Suppression,
+            AppList::Suppression,
             vec![
                 global.clone(),
                 global.clone().with_path(Some(a.as_str().into())),
@@ -126,7 +126,7 @@ fn a_late_name_updates_only_rules_still_using_its_source_path() {
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression)
+            .entries(AppList::Suppression)
             .iter()
             .map(|entry| entry.name.clone())
             .collect::<Vec<_>>()
@@ -157,18 +157,18 @@ fn a_stale_remove_cannot_redirect_to_another_same_name_installation() {
     let a = AppEntry::new("browser.exe", "A").with_path(Some(r"C:\A\browser.exe".into()));
     let b = AppEntry::new("browser.exe", "B").with_path(Some(r"C:\B\browser.exe".into()));
     configuration
-        .add(Field::Suppression, vec![a.clone()])
+        .add(AppList::Suppression, vec![a.clone()])
         .expect("A rule");
     configuration.edit(vec![(
         Field::Suppression,
         FieldValue::Apps(vec![b.clone()]),
     )]);
-    assert!(configuration.remove(Field::Suppression, 0, &a).is_none());
+    assert!(configuration.remove(AppList::Suppression, 0, &a).is_none());
     assert_eq!(
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression),
+            .entries(AppList::Suppression),
         [b]
     );
 }
@@ -181,16 +181,16 @@ fn delayed_scope_mutations_recheck_rules_and_ignore_only_display_name_refreshes(
     let a = AppEntry::new("browser.exe", "Old name").with_path(Some("C:/A/browser.exe".into()));
     let b = AppEntry::new("browser.exe", "B").with_path(Some("C:/B/browser.exe".into()));
     configuration
-        .add(Field::Suppression, vec![a.clone(), b.clone()])
+        .add(AppList::Suppression, vec![a.clone(), b.clone()])
         .expect("distinct installations");
     assert_eq!(
-        configuration.add(Field::Suppression, vec![a.clone()]),
+        configuration.add(AppList::Suppression, vec![a.clone()]),
         Err(FieldErrorKind::AlreadyListed)
     );
     assert!(
         configuration
             .set_title(
-                Field::Suppression,
+                AppList::Suppression,
                 0,
                 &a,
                 "Work".into(),
@@ -204,11 +204,11 @@ fn delayed_scope_mutations_recheck_rules_and_ignore_only_display_name_refreshes(
         Field::Suppression,
         FieldValue::Apps(vec![changed.clone(), b]),
     )]);
-    assert!(configuration.remove(Field::Suppression, 0, &a).is_none());
+    assert!(configuration.remove(AppList::Suppression, 0, &a).is_none());
     assert!(
         configuration
             .set_title(
-                Field::Suppression,
+                AppList::Suppression,
                 0,
                 &a,
                 "New".into(),
@@ -224,7 +224,7 @@ fn delayed_scope_mutations_recheck_rules_and_ignore_only_display_name_refreshes(
     );
     assert!(
         configuration
-            .remove(Field::Suppression, 0, &changed)
+            .remove(AppList::Suppression, 0, &changed)
             .is_some()
     );
 }
@@ -238,7 +238,7 @@ fn tray_actions_recheck_overlap_restrictions_exclusions_and_captured_regex() {
     let global = AppEntry::new("browser.exe", "Browser");
     let a = global.clone().with_path(Some(path.as_str().into()));
     configuration
-        .add(Field::Suppression, vec![global.clone(), a.clone()])
+        .add(AppList::Suppression, vec![global.clone(), a.clone()])
         .expect("overlap");
     assert!(configuration.toggle(global.clone(), &path, false).is_none());
     assert!(configuration.toggle(global.clone(), &path, true).is_none());
@@ -255,7 +255,7 @@ fn tray_actions_recheck_overlap_restrictions_exclusions_and_captured_regex() {
             .is_some()
     );
     configuration
-        .add(Field::Exclusions, vec![global.clone()])
+        .add(AppList::Exclusions, vec![global.clone()])
         .expect("exclusion");
     assert!(configuration.toggle(global, &path, true).is_none());
 }
@@ -847,11 +847,11 @@ fn changing_a_restriction_discards_the_previous_installations_display_name() {
     let a =
         AppEntry::new("browser.exe", "Installation A").with_path(Some(r"C:\A\browser.exe".into()));
     configuration
-        .add(Field::Suppression, vec![a.clone()])
+        .add(AppList::Suppression, vec![a.clone()])
         .expect("rule added");
     configuration
         .set_title(
-            Field::Suppression,
+            AppList::Suppression,
             0,
             &a,
             String::new(),
@@ -863,7 +863,7 @@ fn changing_a_restriction_discards_the_previous_installations_display_name() {
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression)[0]
+            .entries(AppList::Suppression)[0]
             .name,
         "browser.exe"
     );
@@ -876,7 +876,10 @@ fn tray_removes_the_captured_global_rule_after_an_unrelated_restricted_rule() {
     let restricted = AppEntry::new("browser.exe", "A").with_path(Some(r"C:\A\browser.exe".into()));
     let global = AppEntry::new("browser.exe", "Browser");
     configuration
-        .add(Field::Suppression, vec![restricted.clone(), global.clone()])
+        .add(
+            AppList::Suppression,
+            vec![restricted.clone(), global.clone()],
+        )
         .expect("rules added");
     let b = crate::ExecutablePath::new(r"C:\B\browser.exe").expect("B path");
     assert!(configuration.toggle(global, &b, false).is_some());
@@ -884,7 +887,7 @@ fn tray_removes_the_captured_global_rule_after_an_unrelated_restricted_rule() {
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression),
+            .entries(AppList::Suppression),
         [restricted]
     );
 }
@@ -895,7 +898,7 @@ fn removing_an_entry_that_moved_since_the_click_changes_nothing() {
     let mut configuration = Configuration::load(directory.path(), "circadia.exe");
     configuration
         .add(
-            Field::Suppression,
+            AppList::Suppression,
             vec![
                 AppEntry::new("game.exe".to_owned(), "Game".to_owned()),
                 AppEntry::new("tool.exe".to_owned(), "Tool".to_owned()),
@@ -904,14 +907,14 @@ fn removing_an_entry_that_moved_since_the_click_changes_nothing() {
         .expect("added");
     assert!(
         configuration
-            .remove(Field::Suppression, 0, &AppEntry::new("tool.exe", ""))
+            .remove(AppList::Suppression, 0, &AppEntry::new("tool.exe", ""))
             .is_none()
     );
     assert_eq!(
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression)
+            .entries(AppList::Suppression)
             .len(),
         2
     );
@@ -923,13 +926,13 @@ fn a_tray_toggle_does_not_remove_an_entry_with_a_title_condition() {
     let mut configuration = Configuration::load(directory.path(), "circadia.exe");
     configuration
         .add(
-            Field::Suppression,
+            AppList::Suppression,
             vec![AppEntry::new("javaw.exe".to_owned(), "Java".to_owned())],
         )
         .expect("added");
     configuration
         .set_title(
-            Field::Suppression,
+            AppList::Suppression,
             0,
             &AppEntry::new("javaw.exe", ""),
             "Minecraft".to_owned(),
@@ -950,7 +953,7 @@ fn a_tray_toggle_does_not_remove_an_entry_with_a_title_condition() {
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression),
+            .entries(AppList::Suppression),
         [AppEntry::new("javaw.exe", "Java").with_title("Minecraft", false)]
     );
 }
@@ -961,14 +964,14 @@ fn an_invalid_expression_or_a_moved_entry_does_not_change_the_title() {
     let mut configuration = Configuration::load(directory.path(), "circadia.exe");
     configuration
         .add(
-            Field::Suppression,
+            AppList::Suppression,
             vec![AppEntry::new("javaw.exe".to_owned(), "Java".to_owned())],
         )
         .expect("added");
     assert!(
         configuration
             .set_title(
-                Field::Suppression,
+                AppList::Suppression,
                 0,
                 &AppEntry::new("javaw.exe", ""),
                 "minecraft(".to_owned(),
@@ -980,7 +983,7 @@ fn an_invalid_expression_or_a_moved_entry_does_not_change_the_title() {
     assert!(
         configuration
             .set_title(
-                Field::Suppression,
+                AppList::Suppression,
                 0,
                 &AppEntry::new("game.exe", ""),
                 "Game".to_owned(),
@@ -993,7 +996,7 @@ fn an_invalid_expression_or_a_moved_entry_does_not_change_the_title() {
         configuration
             .accepted()
             .expect("accepted")
-            .entries(Field::Suppression),
+            .entries(AppList::Suppression),
         [AppEntry::new("javaw.exe", "Java")]
     );
 }

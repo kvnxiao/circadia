@@ -12,6 +12,7 @@ use super::widgets::AppIcon;
 use super::widgets::Expansion;
 use super::widgets::Row;
 use crate::AppEntry;
+use crate::AppList;
 use crate::EntryProblem;
 use crate::Field;
 use crate::FieldErrorKind;
@@ -242,7 +243,7 @@ fn shown_apps(
         return BTreeSet::new();
     }
     let config = model.config();
-    let listed: Vec<crate::ExecutablePath> = [Field::Suppression, Field::Exclusions]
+    let listed: Vec<crate::ExecutablePath> = AppList::ALL
         .into_iter()
         .flat_map(|list| config.entries(list))
         .filter_map(|entry| crate::ui::icon_cache::source(entry, &model.sources))
@@ -269,7 +270,7 @@ fn shown_apps(
 
 #[derive(Debug, Default)]
 pub(super) struct IconRequests {
-    view: Option<(Page, Option<Field>)>,
+    view: Option<(Page, Option<AppList>)>,
     requested: BTreeSet<crate::ExecutablePath>,
 }
 
@@ -361,7 +362,7 @@ pub(super) fn recent_rows(
                 },
                 listed: {
                     let entries: Vec<_> = config
-                        .entries(Field::Suppression)
+                        .entries(AppList::Suppression)
                         .iter()
                         .enumerate()
                         .filter(|(_, entry)| entry.covers(&recent.executable, path.as_ref()))
@@ -394,7 +395,7 @@ pub(super) struct EntryRow {
     pub(super) error: Option<String>,
 }
 
-pub(super) fn entry_rows(model: &Model, text: &Text, list: Field) -> Vec<EntryRow> {
+pub(super) fn entry_rows(model: &Model, text: &Text, list: AppList) -> Vec<EntryRow> {
     bind_text!(fl, text);
     let config = model.config();
     config
@@ -450,7 +451,7 @@ pub(super) fn entry_rows(model: &Model, text: &Text, list: Field) -> Vec<EntryRo
                     },
                 )
             },
-            inactive: (list == Field::Suppression
+            inactive: (list == AppList::Suppression
                 && config.inactive(entry, &model.running_executable))
             .then(|| {
                 if entry
@@ -497,7 +498,7 @@ pub(super) fn fixed_rows(model: &Model, text: &Text) -> Vec<FixedRow> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct AddDialog {
-    pub(super) list: Field,
+    pub(super) list: AppList,
     chosen: BTreeSet<crate::ExecutablePath>,
     restricted: BTreeSet<crate::ExecutablePath>,
     browsed: Vec<AppFile>,
@@ -512,7 +513,7 @@ enum Browse {
 }
 
 impl AddDialog {
-    pub(super) fn new(list: Field) -> Self {
+    pub(super) fn new(list: AppList) -> Self {
         Self {
             list,
             chosen: BTreeSet::new(),
@@ -737,7 +738,7 @@ pub(super) fn dialog_view(
         .collect();
     let count = rows.iter().filter(|row| row.checked).count();
     let apps = problems::whole(region, i64::try_from(count).unwrap_or(i64::MAX));
-    let exclusion = dialog.list == Field::Exclusions;
+    let exclusion = dialog.list == AppList::Exclusions;
     DialogView {
         title: if exclusion {
             fl!("dialog-exclude-title")
@@ -782,7 +783,7 @@ pub(super) fn dialog_view(
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct TitleDialog {
-    list: Field,
+    list: AppList,
     index: usize,
     expected: AppEntry,
     restricted: bool,
@@ -793,7 +794,7 @@ pub(super) struct TitleDialog {
 }
 
 impl TitleDialog {
-    pub(super) fn open(model: &Model, list: Field, index: usize) -> Option<Self> {
+    pub(super) fn open(model: &Model, list: AppList, index: usize) -> Option<Self> {
         let config = model.config();
         let entry = config.entries(list).get(index)?;
         Some(Self {
@@ -1024,7 +1025,7 @@ fn app_row(
 
 fn title_button(
     row: &EntryRow,
-    list: Field,
+    list: AppList,
     id: &str,
     settings: &Settings,
     context: &ViewContext<Settings>,
@@ -1095,7 +1096,7 @@ fn recent_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
                         .automation_id(automation_id::recent_remove(&executable))
                         .automation_name(fl!("recent-remove-name", name = row.name.as_str()))
                         .on_click(context.message(Message::Command(Command::Remove(
-                            Field::Suppression,
+                            AppList::Suppression,
                             *index,
                             expected.clone(),
                         ))))
@@ -1109,7 +1110,7 @@ fn recent_card(settings: &Settings, context: &ViewContext<Settings>) -> View {
                         .automation_id(automation_id::recent_add(&executable))
                         .automation_name(fl!("recent-add-name", name = row.name.as_str()))
                         .on_click(context.message(Message::Command(Command::Add(
-                            Field::Suppression,
+                            AppList::Suppression,
                             vec![row.file.clone().into()],
                         ))))
                         .content(widgets::glyph_label(ADD_GLYPH, fl!("recent-add")))
@@ -1157,7 +1158,7 @@ fn list_header(settings: &Settings, context: &ViewContext<Settings>) -> View {
         .input
         .model
         .config()
-        .entries(Field::Suppression)
+        .entries(AppList::Suppression)
         .len();
     Grid::new()
         .columns([GridLength::STAR, GridLength::Auto])
@@ -1175,7 +1176,7 @@ fn list_header(settings: &Settings, context: &ViewContext<Settings>) -> View {
                 .is_enabled(settings.input.model.editable())
                 .automation_id(automation_id::ADD_APP)
                 .automation_name(fl!("add-app"))
-                .on_click(context.message(Message::OpenDialog(Field::Suppression)))
+                .on_click(context.message(Message::OpenDialog(AppList::Suppression)))
                 .content(widgets::glyph_label(ADD_GLYPH, fl!("add-app"))),
         ))
         .into()
@@ -1222,7 +1223,7 @@ fn suppression_cards(settings: &Settings, context: &ViewContext<Settings>) -> Ve
     let model = &settings.input.model;
     let text = &settings.input.text;
     bind_text!(fl, text);
-    let rows = entry_rows(model, text, Field::Suppression);
+    let rows = entry_rows(model, text, AppList::Suppression);
     if rows.is_empty() {
         return vec![widgets::card(
             Row::new(
@@ -1242,12 +1243,12 @@ fn suppression_cards(settings: &Settings, context: &ViewContext<Settings>) -> Ve
                 automation_id::remove(&id),
                 model.editable(),
                 context.message(Message::Command(Command::Remove(
-                    Field::Suppression,
+                    AppList::Suppression,
                     row.index,
                     row.expected.clone(),
                 ))),
             );
-            let title = title_button(row, Field::Suppression, &id, settings, context);
+            let title = title_button(row, AppList::Suppression, &id, settings, context);
             keyed(
                 id.clone(),
                 entry_card(row, settings, vec![title, remove.into()], id),
@@ -1271,13 +1272,13 @@ fn exclusion_row(
         detail.push(widgets::field_error(error, &automation_id::message(&id)));
     }
     let actions = vec![
-        title_button(row, Field::Exclusions, &id, settings, context),
+        title_button(row, AppList::Exclusions, &id, settings, context),
         remove_button(
             &fl!("entry-remove-name", name = row.name.as_str()),
             automation_id::remove(&id),
             model.editable(),
             context.message(Message::Command(Command::Remove(
-                Field::Exclusions,
+                AppList::Exclusions,
                 row.index,
                 row.expected.clone(),
             ))),
@@ -1300,7 +1301,7 @@ fn exclusions_card(settings: &Settings, context: &ViewContext<Settings>) -> View
     let model = &settings.input.model;
     let text = &settings.input.text;
     bind_text!(fl, text);
-    let rows = entry_rows(model, text, Field::Exclusions);
+    let rows = entry_rows(model, text, AppList::Exclusions);
     let held = rows.iter().any(|row| row.error.is_some())
         || model.report.marks.contains_key(&Field::Exclusions);
     let expansion = Expansion::chosen(settings.expanded.exclusions).held_when(held);
@@ -1320,7 +1321,7 @@ fn exclusions_card(settings: &Settings, context: &ViewContext<Settings>) -> View
             Button::new()
                 .is_enabled(model.editable())
                 .automation_id(automation_id::ADD_EXCLUSION)
-                .on_click(context.message(Message::OpenDialog(Field::Exclusions)))
+                .on_click(context.message(Message::OpenDialog(AppList::Exclusions)))
                 .content(fl!("add-exclusion"))
                 .into(),
             widgets::expand_button(

@@ -10,6 +10,7 @@
 //! [`summary`], therefore names its row for the identifiers built from it,
 //! and desktop checks find the controls and text inside the row.
 
+use crate::AppList;
 use crate::Field;
 
 macro_rules! identifiers {
@@ -432,7 +433,7 @@ pub fn dialog_restriction(path: &str) -> String {
 }
 
 /// Name a saved rule by scope, with a duplicate occurrence disambiguator.
-pub fn rule(list: Field, entry: &crate::AppEntry, occurrence: usize) -> String {
+pub fn rule(list: AppList, entry: &crate::AppEntry, occurrence: usize) -> String {
     let name = entry
         .file_name()
         .unwrap_or_else(|| entry.executable.clone());
@@ -444,10 +445,9 @@ pub fn rule(list: Field, entry: &crate::AppEntry, occurrence: usize) -> String {
         .or_else(|| entry.path.clone());
     format!(
         "{}-scope:{}:{}:{occurrence}",
-        if list == Field::Exclusions {
-            "exclusion"
-        } else {
-            "suppression"
+        match list {
+            AppList::Suppression => "suppression",
+            AppList::Exclusions => "exclusion",
         },
         identity(&name),
         path.map_or_else(|| "global".into(), |path| identity(&path))

@@ -124,7 +124,7 @@ pub(crate) fn exercise(
         "the open dialog changed the saved configuration",
     )?;
     confirm_dialog(automation, settings, process)?;
-    let entry = fixture_rule(circadia_app::Field::Suppression);
+    let entry = fixture_rule(circadia_app::AppList::Suppression);
     wait("Add writes the browsed suppression entry", || {
         Ok((saved(directory)?
             .suppression
@@ -172,8 +172,8 @@ fn exclude_and_remove(
             .then_some(()))
     })?;
     for entry in [
-        fixture_rule(circadia_app::Field::Exclusions),
-        fixture_rule(circadia_app::Field::Suppression),
+        fixture_rule(circadia_app::AppList::Exclusions),
+        fixture_rule(circadia_app::AppList::Suppression),
     ] {
         let remove = automation_id::remove(&entry);
         wait("entry offers Remove", || {
@@ -318,7 +318,7 @@ fn choice(path: &Path) -> io::Result<String> {
     Ok(automation_id::dialog_choice(path.as_str()))
 }
 
-fn fixture_rule(list: circadia_app::Field) -> String {
+fn fixture_rule(list: circadia_app::AppList) -> String {
     automation_id::rule(
         list,
         &circadia_app::AppEntry::new("picker-fixture.exe", ""),

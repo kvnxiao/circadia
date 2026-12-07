@@ -34,7 +34,7 @@ fn a_global_saved_name_cannot_label_a_different_installation_while_its_read_is_p
     let b = crate::ExecutablePath::new(r"C:\B\browser.exe").expect("B");
     configuration
         .add(
-            Field::Suppression,
+            AppList::Suppression,
             vec![
                 AppEntry::new("browser.exe", "Installation A"),
                 AppEntry::new("browser.exe", "Restricted A").with_path(Some(a.as_str().into())),
@@ -54,7 +54,7 @@ fn a_global_saved_name_cannot_label_a_different_installation_while_its_read_is_p
         assert!(!model.names.contains_key(&b));
         assert!(model.names.contains_key(&a));
         assert_eq!(
-            entry_rows(&model, &english(), Field::Suppression)[0].name,
+            entry_rows(&model, &english(), AppList::Suppression)[0].name,
             "browser.exe"
         );
     }
@@ -174,7 +174,7 @@ fn same_name_candidates_allow_distinct_restrictions_but_only_one_global_addition
     let b = installation("B");
     let pa = a.identity().expect("A");
     let pb = b.identity().expect("B");
-    for list in [Field::Suppression, Field::Exclusions] {
+    for list in [AppList::Suppression, AppList::Exclusions] {
         let mut dialog = AddDialog::new(list);
         assert!(dialog.browsed(&model, a.clone()));
         assert!(dialog.browsed(&model, b.clone()));
@@ -210,7 +210,7 @@ fn a_recent_selection_that_disappears_does_not_block_a_new_installation() {
     let mut recent = recent_app("browser.exe", None);
     recent.path.clone_from(&a.path);
     let mut model = fixture.model(vec![recent]);
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     dialog.choose(&a.identity().expect("A"), true, &model);
     assert_eq!(dialog.files(&model), [AppSelection::from(a)]);
     model.recent[0].path.clone_from(&b.path);
@@ -230,14 +230,14 @@ fn rule_editor_prefills_restrictions_checks_duplicates_and_keeps_cancel_local() 
         ..recent_app("browser.exe", None)
     };
     let model = fixture.model(vec![recent]);
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("global rule");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("global rule");
     dialog.restrict(true);
     assert_eq!(
         dialog.replacement().restriction().expect("path"),
         a.identity()
     );
     assert!(dialog.command(&model).is_some());
-    assert_eq!(model.config().entries(Field::Suppression)[0].path, None);
+    assert_eq!(model.config().entries(AppList::Suppression)[0].path, None);
     assert!(!dialog.browsed(&file("other.exe")));
     assert!(!title_dialog_view(&model, &english(), &dialog).save_enabled);
     assert!(dialog.browsed(&installation("B")));
@@ -246,16 +246,16 @@ fn rule_editor_prefills_restrictions_checks_duplicates_and_keeps_cancel_local() 
         .command(dialog.command(&model).expect("replacement"));
     let changed = fixture.model(Vec::new());
     assert_eq!(
-        changed.config().entries(Field::Suppression)[0]
+        changed.config().entries(AppList::Suppression)[0]
             .path
             .as_deref(),
         Some(r"C:\B\browser.exe")
     );
     fixture
         .desktop
-        .command(Command::Add(Field::Suppression, vec![a.into()]));
+        .command(Command::Add(AppList::Suppression, vec![a.into()]));
     let model = fixture.model(Vec::new());
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("restricted rule");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("restricted rule");
     dialog.restrict(false);
     assert_eq!(dialog.path_error(&model), Some(EntryProblem::Duplicate));
     assert!(dialog.command(&model).is_none());
@@ -265,13 +265,13 @@ fn rule_editor_prefills_restrictions_checks_duplicates_and_keeps_cancel_local() 
 fn duplicate_rule_keys_remain_distinct_and_display_name_refresh_keeps_the_action_target() {
     let fixture = Fixture::new(Some(&entries_file(&["browser.exe", "browser.exe"], &[])));
     let model = fixture.model(Vec::new());
-    let rows = entry_rows(&model, &english(), Field::Suppression);
+    let rows = entry_rows(&model, &english(), AppList::Suppression);
     assert_ne!(rows[0].id, rows[1].id);
     let mut refreshed = rows[0].expected.clone();
     refreshed.name = "Refreshed description".into();
     assert!(rows[0].expected.same_rule(&refreshed));
     assert_eq!(
-        automation_id::rule(Field::Suppression, &refreshed, 0),
+        automation_id::rule(AppList::Suppression, &refreshed, 0),
         rows[0].id
     );
 }
@@ -280,7 +280,7 @@ fn duplicate_rule_keys_remain_distinct_and_display_name_refresh_keeps_the_action
 fn unknown_restriction_requires_browse_and_title_suggestions_follow_its_path() {
     let fixture = Fixture::new(Some(&entries_file(&["browser.exe"], &[])));
     let model = fixture.model(Vec::new());
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("rule");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("rule");
     dialog.restrict(true);
     assert!(dialog.command(&model).is_none());
     assert_eq!(dialog.path_error(&model), Some(EntryProblem::Path));
@@ -312,7 +312,7 @@ fn recent_remove_is_offered_only_for_one_covering_rule() {
     fixture
         .configuration
         .borrow_mut()
-        .add(Field::Suppression, vec![global.clone(), restricted])
+        .add(AppList::Suppression, vec![global.clone(), restricted])
         .expect("overlap");
     let recent = crate::RecentApp {
         path: a.path,
@@ -418,7 +418,7 @@ impl Fixture {
             .drain(..)
             .filter_map(|command| match command {
                 crate::ControllerCommand::Configure { config, .. } => {
-                    Some(config.entries(Field::Suppression).to_vec())
+                    Some(config.entries(AppList::Suppression).to_vec())
                 }
                 crate::ControllerCommand::Manual(_)
                 | crate::ControllerCommand::Preview(_)
@@ -499,7 +499,7 @@ fn choosing_two_apps_reads_add_2_apps_and_sends_one_configure_with_both() {
         recent_app("game.exe", None),
         recent_app("vlc.exe", None),
     ]);
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     let view = dialog_view(&model, &english(), &region(), &dialog);
     assert_eq!(
         (plain(&view.primary), view.primary_enabled),
@@ -527,7 +527,7 @@ fn choosing_two_apps_reads_add_2_apps_and_sends_one_configure_with_both() {
     );
     fixture
         .desktop
-        .command(Command::Add(Field::Suppression, dialog.files(&model)));
+        .command(Command::Add(AppList::Suppression, dialog.files(&model)));
     assert_eq!(
         fixture.configured(),
         [vec![
@@ -543,7 +543,7 @@ fn choosing_two_apps_reads_add_2_apps_and_sends_one_configure_with_both() {
 fn browsing_to_a_listed_executable_keeps_the_restriction_choice_available() {
     let fixture = Fixture::new(Some(&entries_file(&["javaw.exe"], &[])));
     let model = fixture.model(Vec::new());
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     assert!(dialog.browsed(&model, file("javaw.exe")));
     let view = dialog_view(&model, &english(), &region(), &dialog);
     assert_eq!(view.rows.len(), 1);
@@ -580,7 +580,7 @@ fn browsing_to_a_listed_executable_keeps_the_restriction_choice_available() {
 fn restricting_a_browsed_listed_executable_to_its_installation_clears_the_already_listed_message() {
     let fixture = Fixture::new(Some(&entries_file(&["javaw.exe"], &[])));
     let model = fixture.model(Vec::new());
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     assert!(dialog.browsed(&model, file("javaw.exe")));
     dialog.restrict(
         &file("javaw.exe").identity().expect("fixture path"),
@@ -596,7 +596,7 @@ fn restricting_a_browsed_listed_executable_to_its_installation_clears_the_alread
 fn a_scope_chosen_in_the_dialog_does_not_read_as_already_on_the_list() {
     let fixture = Fixture::new(None);
     let model = fixture.model(Vec::new());
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     assert!(dialog.browsed(&model, installation("A")));
     assert!(dialog.browsed(&model, installation("B")));
     let view = dialog_view(&model, &english(), &region(), &dialog);
@@ -614,7 +614,7 @@ fn a_scope_chosen_in_the_dialog_does_not_read_as_already_on_the_list() {
 #[test]
 fn removing_the_listed_rule_clears_the_already_listed_message() {
     let listed = Fixture::new(Some(&entries_file(&["javaw.exe"], &[])));
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     assert!(dialog.browsed(&listed.model(Vec::new()), file("javaw.exe")));
     let removed = Fixture::new(Some(&entries_file(&[], &[])));
     let view = dialog_view(&removed.model(Vec::new()), &english(), &region(), &dialog);
@@ -626,7 +626,7 @@ fn removing_the_listed_rule_clears_the_already_listed_message() {
 fn browsed_candidate_keeps_its_section_when_it_enters_recent_history() {
     let fixture = Fixture::new(None);
     let model = fixture.model(Vec::new());
-    let mut dialog = AddDialog::new(Field::Suppression);
+    let mut dialog = AddDialog::new(AppList::Suppression);
     assert!(dialog.browsed(&model, file("game.exe")));
     for recent in [vec![recent_app("game.exe", None)], Vec::new()] {
         let model = fixture.model(recent);
@@ -653,7 +653,7 @@ fn add_dialogs_keep_listed_apps_available_for_another_installation_scope() {
         recent_app("game.exe", None),
         recent_app("browser.exe", None),
     ]);
-    let dialog = AddDialog::new(Field::Exclusions);
+    let dialog = AddDialog::new(AppList::Exclusions);
     let view = dialog_view(&model, &english(), &region(), &dialog);
     assert_eq!(plain(&view.title), "Exclude apps from suppression");
     let rows: Vec<&str> = view
@@ -665,7 +665,7 @@ fn add_dialogs_keep_listed_apps_available_for_another_installation_scope() {
     assert!(view.rows[0].available);
     assert!(!view.rows[1].available);
     assert!(!view.primary_enabled);
-    let suppression = AddDialog::new(Field::Suppression);
+    let suppression = AddDialog::new(AppList::Suppression);
     let rows: Vec<String> = suppression
         .candidates(&model)
         .into_iter()
@@ -674,11 +674,11 @@ fn add_dialogs_keep_listed_apps_available_for_another_installation_scope() {
     assert_eq!(rows, ["game.exe", "browser.exe"]);
 }
 
-#[test_case(Field::Suppression, "ApplicationFrameHost.exe"; "shared host in add app")]
-#[test_case(Field::Exclusions, "applicationframehost.exe"; "shared host in add exclusion")]
-#[test_case(Field::Suppression, "circadia.exe"; "own executable in add app")]
-#[test_case(Field::Exclusions, "circadia.exe"; "own executable in add exclusion")]
-fn browsing_to_a_fixed_exclusion_adds_nothing_and_explains_it(list: Field, executable: &str) {
+#[test_case(AppList::Suppression, "ApplicationFrameHost.exe"; "shared host in add app")]
+#[test_case(AppList::Exclusions, "applicationframehost.exe"; "shared host in add exclusion")]
+#[test_case(AppList::Suppression, "circadia.exe"; "own executable in add app")]
+#[test_case(AppList::Exclusions, "circadia.exe"; "own executable in add exclusion")]
+fn browsing_to_a_fixed_exclusion_adds_nothing_and_explains_it(list: AppList, executable: &str) {
     let fixture = Fixture::new(None);
     let model = fixture.model(Vec::new());
     let mut dialog = AddDialog::new(list);
@@ -693,9 +693,9 @@ fn browsing_to_a_fixed_exclusion_adds_nothing_and_explains_it(list: Field, execu
     );
 }
 
-#[test_case(Field::Suppression, "SearchHost.exe"; "search in add app")]
-#[test_case(Field::Exclusions, "gamebar.exe"; "game bar in add exclusion")]
-fn browsing_to_a_shell_host_adds_nothing_and_explains_it(list: Field, executable: &str) {
+#[test_case(AppList::Suppression, "SearchHost.exe"; "search in add app")]
+#[test_case(AppList::Exclusions, "gamebar.exe"; "game bar in add exclusion")]
+fn browsing_to_a_shell_host_adds_nothing_and_explains_it(list: AppList, executable: &str) {
     let fixture = Fixture::new(None);
     let model = fixture.model(Vec::new());
     let mut dialog = AddDialog::new(list);
@@ -717,7 +717,7 @@ fn a_shell_host_suppression_entry_is_inactive() {
         &["searchhost.exe"],
     )));
     let model = fixture.model(Vec::new());
-    let inactive: Vec<Option<String>> = entry_rows(&model, &english(), Field::Suppression)
+    let inactive: Vec<Option<String>> = entry_rows(&model, &english(), AppList::Suppression)
         .into_iter()
         .map(|row| row.inactive)
         .collect();
@@ -749,7 +749,7 @@ fn the_own_executable_is_a_locked_fixed_exclusion_without_a_remove_command() {
             },
         ]
     );
-    let removable: Vec<String> = entry_rows(&model, &english(), Field::Exclusions)
+    let removable: Vec<String> = entry_rows(&model, &english(), AppList::Exclusions)
         .into_iter()
         .map(|row| row.executable)
         .collect();
@@ -783,7 +783,7 @@ fn duplicate_entries_are_marked_on_both_cards_and_removing_one_writes_the_file()
     let file = entries_file(&["game.exe", "GAME.exe"], &[]);
     let mut fixture = Fixture::new(Some(&file));
     let model = fixture.model(Vec::new());
-    let errors: Vec<Option<String>> = entry_rows(&model, &english(), Field::Suppression)
+    let errors: Vec<Option<String>> = entry_rows(&model, &english(), AppList::Suppression)
         .into_iter()
         .map(|row| row.error.as_deref().map(plain))
         .collect();
@@ -793,7 +793,7 @@ fn duplicate_entries_are_marked_on_both_cards_and_removing_one_writes_the_file()
     assert!(model.paused);
     assert!(fixture.configuration.borrow().paused());
     fixture.desktop.command(Command::Remove(
-        Field::Suppression,
+        AppList::Suppression,
         0,
         AppEntry::new("game.exe", ""),
     ));
@@ -818,7 +818,7 @@ fn adding_to_a_marked_list_clears_its_mark_and_ends_the_pause() {
             .contains_key(&Field::Suppression)
     );
     fixture.desktop.command(Command::Add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![self::file("vlc.exe").into()],
     ));
     assert!(!fixture.configuration.borrow().paused());
@@ -871,7 +871,7 @@ fn seen(executable: &str, title: &str) -> crate::RecentApp {
     }
 }
 
-fn row_labels(model: &Model, list: Field) -> Vec<(String, String)> {
+fn row_labels(model: &Model, list: AppList) -> Vec<(String, String)> {
     entry_rows(model, &english(), list)
         .into_iter()
         .map(|row| (plain(&row.name), plain(&row.detail)))
@@ -884,10 +884,10 @@ fn saving_a_title_relabels_the_entry_by_its_title_text(regex: bool, detail: &str
     let mut fixture = Fixture::new(Some(&titled_file(&[("javaw.exe", "", false)], &[])));
     let model = fixture.model(Vec::new());
     assert_eq!(
-        row_labels(&model, Field::Suppression),
+        row_labels(&model, AppList::Suppression),
         [("javaw.exe".to_owned(), "javaw.exe".to_owned())]
     );
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("user entry");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("user entry");
     dialog.set_regex(regex);
     dialog.set_text("Minecraft");
     assert!(title_dialog_view(&model, &english(), &dialog).save_enabled);
@@ -901,7 +901,7 @@ fn saving_a_title_relabels_the_entry_by_its_title_text(regex: bool, detail: &str
     );
     let model = fixture.model(Vec::new());
     assert_eq!(
-        row_labels(&model, Field::Suppression),
+        row_labels(&model, AppList::Suppression),
         [("Minecraft".to_owned(), detail.to_owned())]
     );
     let saved = fixture.saved().expect("a dialog choice writes at once");
@@ -912,7 +912,7 @@ fn saving_a_title_relabels_the_entry_by_its_title_text(regex: bool, detail: &str
 fn the_title_dialog_suggests_the_history_title_and_use_this_title_copies_it() {
     let fixture = Fixture::new(Some(&titled_file(&[("javaw.exe", "", false)], &[])));
     let model = fixture.model(vec![seen("javaw.exe", "Minecraft 1.21.4")]);
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("user entry");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("user entry");
     let view = title_dialog_view(&model, &english(), &dialog);
     assert_eq!(plain(&view.title), "Match conditions");
     assert_eq!(
@@ -952,7 +952,7 @@ fn an_invalid_expression_shows_a_field_error_disables_save_and_keeps_the_conditi
         &[],
     )));
     let model = fixture.model(Vec::new());
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("user entry");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("user entry");
     assert_eq!(
         title_dialog_view(&model, &english(), &dialog).text,
         "Minecraft"
@@ -970,7 +970,7 @@ fn an_invalid_expression_shows_a_field_error_disables_save_and_keeps_the_conditi
         fixture
             .model(Vec::new())
             .config()
-            .entries(Field::Suppression),
+            .entries(AppList::Suppression),
         [crate::AppEntry::new("javaw.exe", "javaw.exe").with_title("Minecraft", false)]
     );
 }
@@ -982,7 +982,7 @@ fn an_app_with_a_title_limited_global_entry_keeps_its_restriction_choice() {
         &[("javaw.exe", "IntelliJ", false)],
     )));
     let model = fixture.model(vec![seen("javaw.exe", "Minecraft 1.21.4")]);
-    for list in [Field::Suppression, Field::Exclusions] {
+    for list in [AppList::Suppression, AppList::Exclusions] {
         let mut dialog = AddDialog::new(list);
         assert_eq!(dialog.candidates(&model), [file("javaw.exe")], "{list:?}");
         let path = file("javaw.exe").identity().expect("fixture path");
@@ -1002,7 +1002,7 @@ fn only_an_exclusion_without_a_title_condition_makes_an_entry_inactive_or_exclud
         recent_app("javaw.exe", None),
         recent_app("game.exe", None),
     ]);
-    let inactive: Vec<Option<String>> = entry_rows(&model, &english(), Field::Suppression)
+    let inactive: Vec<Option<String>> = entry_rows(&model, &english(), AppList::Suppression)
         .into_iter()
         .map(|row| row.inactive)
         .collect();
@@ -1019,7 +1019,7 @@ fn only_an_exclusion_without_a_title_condition_makes_an_entry_inactive_or_exclud
         .collect();
     assert_eq!(excluded, [false, true]);
     assert_eq!(
-        row_labels(&model, Field::Exclusions),
+        row_labels(&model, AppList::Exclusions),
         [
             (
                 "IntelliJ".to_owned(),
@@ -1034,10 +1034,10 @@ fn only_an_exclusion_without_a_title_condition_makes_an_entry_inactive_or_exclud
 fn fixed_exclusions_have_no_title_condition_command() {
     let fixture = Fixture::new(Some(&titled_file(&[], &[("browser.exe", "", false)])));
     let model = fixture.model(Vec::new());
-    assert!(TitleDialog::open(&model, Field::Exclusions, 0).is_some());
+    assert!(TitleDialog::open(&model, AppList::Exclusions, 0).is_some());
     assert_eq!(fixed_rows(&model, &english()).len(), 2);
-    assert!(TitleDialog::open(&model, Field::Exclusions, 1).is_none());
-    assert!(TitleDialog::open(&model, Field::Exclusions, 2).is_none());
+    assert!(TitleDialog::open(&model, AppList::Exclusions, 1).is_none());
+    assert!(TitleDialog::open(&model, AppList::Exclusions, 2).is_none());
 }
 
 #[test]
@@ -1046,7 +1046,7 @@ fn clearing_a_loaded_invalid_expression_removes_its_mark_and_writes_the_file() {
     let mut fixture = Fixture::new(Some(&file));
     let model = fixture.model(Vec::new());
     assert!(model.paused);
-    let errors: Vec<Option<String>> = entry_rows(&model, &english(), Field::Suppression)
+    let errors: Vec<Option<String>> = entry_rows(&model, &english(), AppList::Suppression)
         .into_iter()
         .map(|row| row.error.as_deref().map(plain))
         .collect();
@@ -1056,7 +1056,7 @@ fn clearing_a_loaded_invalid_expression_removes_its_mark_and_writes_the_file() {
             "Invalid window title pattern. This entry matches nothing until you fix it.".to_owned()
         )]
     );
-    let mut dialog = TitleDialog::open(&model, Field::Suppression, 0).expect("user entry");
+    let mut dialog = TitleDialog::open(&model, AppList::Suppression, 0).expect("user entry");
     assert!(!title_dialog_view(&model, &english(), &dialog).save_enabled);
     dialog.set_text("");
     let command = dialog.command(&model).expect("an empty condition is valid");
@@ -1132,7 +1132,7 @@ fn each_app_row_requests_its_icon_once_per_page_view() {
         requests.due(Page::Apps, None, &model),
         Vec::<crate::ExecutablePath>::new()
     );
-    let mut dialog = AddDialog::new(Field::Exclusions);
+    let mut dialog = AddDialog::new(AppList::Exclusions);
     assert_eq!(requests.due(Page::Apps, Some(&dialog), &model), page);
     assert!(dialog.browsed(&model, file("tool.exe")));
     assert_eq!(

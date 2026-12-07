@@ -246,7 +246,7 @@ fn visit(
         settings,
         process,
         &automation_id::title(&automation_id::rule(
-            circadia_app::Field::Suppression,
+            circadia_app::AppList::Suppression,
             &circadia_app::AppEntry::new("javaw.exe", ""),
             0,
         )),

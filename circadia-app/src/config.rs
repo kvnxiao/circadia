@@ -619,6 +619,29 @@ impl Field {
     }
 }
 
+/// Select the suppression list or the exclusion list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AppList {
+    /// The suppression list.
+    Suppression,
+    /// The exclusion list.
+    Exclusions,
+}
+
+impl AppList {
+    /// Both lists in the order settings shows them.
+    pub const ALL: [Self; 2] = [Self::Suppression, Self::Exclusions];
+}
+
+impl From<AppList> for Field {
+    fn from(list: AppList) -> Self {
+        match list {
+            AppList::Suppression => Self::Suppression,
+            AppList::Exclusions => Self::Exclusions,
+        }
+    }
+}
+
 /// Explain why a field's value is not accepted, without English text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FieldErrorKind {
@@ -865,8 +888,8 @@ impl ConfigInput {
                 )
         };
         Ok(Config {
-            suppression_rules: rules(&self.suppression, Field::Suppression),
-            exclusion_rules: rules(&self.exclusions, Field::Exclusions),
+            suppression_rules: rules(&self.suppression, AppList::Suppression),
+            exclusion_rules: rules(&self.exclusions, AppList::Exclusions),
             input: Arc::new(self),
             wake_minutes,
             bedtime_minutes,
@@ -1166,18 +1189,18 @@ impl Config {
         title: Option<&str>,
         running_executable: &str,
     ) -> Membership {
-        let named = |list: Field| {
+        let named = |list: AppList| {
             self.entries(list)
                 .iter()
                 .zip(self.titles(list))
                 .filter(|(entry, _)| entry.covers(executable, path))
         };
-        let matching = |list: Field| named(list).any(|(_, matcher)| matcher.matches(title));
+        let matching = |list: AppList| named(list).any(|(_, matcher)| matcher.matches(title));
         let fixed = is_fixed_exclusion(executable, running_executable);
-        let covering = named(Field::Suppression).count();
-        let first = named(Field::Suppression).next();
+        let covering = named(AppList::Suppression).count();
+        let first = named(AppList::Suppression).next();
         Membership {
-            matches: !fixed && matching(Field::Suppression) && !matching(Field::Exclusions),
+            matches: !fixed && matching(AppList::Suppression) && !matching(AppList::Exclusions),
             covering,
             removable: covering == 1
                 && first.is_some_and(|(entry, matcher)| {
@@ -1188,7 +1211,7 @@ impl Config {
                 .map(|(entry, _)| entry.title.clone())
                 .unwrap_or_default(),
             excluded: fixed
-                || named(Field::Exclusions)
+                || named(AppList::Exclusions)
                     .any(|(_, matcher)| matches!(matcher, TitleMatcher::Any)),
         }
     }
@@ -1199,7 +1222,7 @@ impl Config {
         executable: &str,
         path: Option<&ExecutablePath>,
     ) -> bool {
-        [Field::Suppression, Field::Exclusions]
+        AppList::ALL
             .into_iter()
             .flat_map(|list| self.entries(list))
             .any(|entry| !entry.title.is_empty() && entry.covers(executable, path))
@@ -1214,9 +1237,9 @@ impl Config {
         is_fixed_exclusion(name.as_str(), running_executable)
             || is_transient_host(name.as_str())
             || self
-                .entries(Field::Exclusions)
+                .entries(AppList::Exclusions)
                 .iter()
-                .zip(self.titles(Field::Exclusions))
+                .zip(self.titles(AppList::Exclusions))
                 .any(|(excluded, matcher)| {
                     matches!(matcher, TitleMatcher::Any)
                         && excluded.covers(name.as_str(), path.as_ref())
@@ -1224,74 +1247,34 @@ impl Config {
     }
 
     /// Return the entries of the suppression or exclusion list.
-    pub fn entries(&self, list: Field) -> &[AppEntry] {
+    pub fn entries(&self, list: AppList) -> &[AppEntry] {
         match list {
-            Field::Exclusions => &self.input.exclusions,
-            Field::Suppression
-            | Field::Wake
-            | Field::Bedtime
-            | Field::DaytimeKelvin
-            | Field::MiddleKelvin
-            | Field::SleepKelvin
-            | Field::ScheduledTransitionMinutes
-            | Field::OrdinaryFadeMs
-            | Field::FocusDelayMs
-            | Field::OutputRateHz
-            | Field::PreviewSeconds
-            | Field::SolarTiming
-            | Field::Sunrise
-            | Field::Sunset
-            | Field::UseWindowsLocation
-            | Field::Coordinates
-            | Field::StartAtSignIn
-            | Field::StartMinimized
-            | Field::CheckUpdatesAutomatically
-            | Field::ManageNightLight
-            | Field::InterfaceLanguage => &self.input.suppression,
+            AppList::Suppression => &self.input.suppression,
+            AppList::Exclusions => &self.input.exclusions,
         }
     }
 
-    fn titles(&self, list: Field) -> &[TitleMatcher] {
+    fn titles(&self, list: AppList) -> &[TitleMatcher] {
         &self.rules(list).titles
     }
 
-    fn rules(&self, list: Field) -> &Arc<AppRules> {
+    fn rules(&self, list: AppList) -> &Arc<AppRules> {
         match list {
-            Field::Exclusions => &self.exclusion_rules,
-            Field::Suppression
-            | Field::Wake
-            | Field::Bedtime
-            | Field::DaytimeKelvin
-            | Field::MiddleKelvin
-            | Field::SleepKelvin
-            | Field::ScheduledTransitionMinutes
-            | Field::OrdinaryFadeMs
-            | Field::FocusDelayMs
-            | Field::OutputRateHz
-            | Field::PreviewSeconds
-            | Field::SolarTiming
-            | Field::Sunrise
-            | Field::Sunset
-            | Field::UseWindowsLocation
-            | Field::Coordinates
-            | Field::StartAtSignIn
-            | Field::StartMinimized
-            | Field::CheckUpdatesAutomatically
-            | Field::ManageNightLight
-            | Field::InterfaceLanguage => &self.suppression_rules,
+            AppList::Suppression => &self.suppression_rules,
+            AppList::Exclusions => &self.exclusion_rules,
         }
     }
 
     /// Mark each entry of a list that is invalid, that has a regular
     /// expression that does not compile, or that shares its filename and
     /// installation restriction with another entry.
-    pub fn entry_problems(&self, list: Field) -> Vec<Option<EntryProblem>> {
+    pub fn entry_problems(&self, list: AppList) -> Vec<Option<EntryProblem>> {
         self.rules(list).problems.clone()
     }
 
     /// Report whether either list has an entry that loading marks.
     pub fn has_entry_problems(&self) -> bool {
-        [Field::Suppression, Field::Exclusions]
+        AppList::ALL
             .into_iter()
             .any(|list| self.rules(list).problems.iter().any(Option::is_some))
     }
@@ -1312,7 +1295,7 @@ impl Config {
     ///   added before it, has the same filename and installation restriction.
     pub fn add_entries(
         &self,
-        list: Field,
+        list: AppList,
         added: impl IntoIterator<Item = AppEntry>,
         running_executable: &str,
     ) -> Result<Vec<AppEntry>, FieldErrorKind> {

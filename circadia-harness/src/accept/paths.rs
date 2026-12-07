@@ -9,9 +9,9 @@ use crate::support::automation::Automation;
 use crate::support::automation::DialogButton;
 use crate::support::automation::wait;
 use circadia_app::AppEntry;
+use circadia_app::AppList;
 use circadia_app::ConfigInput;
 use circadia_app::ExecutablePath;
-use circadia_app::Field;
 use circadia_app::automation_id;
 use std::ffi::OsString;
 use std::io;
@@ -101,10 +101,10 @@ impl Check<'_> {
         self.observe(&first)?;
         identity::activate(&self.window, self.process)?;
         self.retained(&first, &second)?;
-        self.add(Field::Suppression, &first.path, false)?;
-        self.add(Field::Suppression, &first.path, true)?;
-        self.add(Field::Suppression, &second.path, true)?;
-        self.add(Field::Exclusions, &first.path, true)?;
+        self.add(AppList::Suppression, &first.path, false)?;
+        self.add(AppList::Suppression, &first.path, true)?;
+        self.add(AppList::Suppression, &second.path, true)?;
+        self.add(AppList::Exclusions, &first.path, true)?;
         self.classification(&first.path, false, 2)?;
         self.classification(&second.path, true, 2)?;
         self.cancel_edits(&first.path, &second.path)?;
@@ -225,7 +225,7 @@ impl Check<'_> {
             .then_some(()))
         })?;
         let remove = automation_id::remove(&automation_id::rule(
-            Field::Suppression,
+            AppList::Suppression,
             &entry(&first.path, true),
             0,
         ));
@@ -236,36 +236,16 @@ impl Check<'_> {
         })
     }
 
-    fn add(&self, list: Field, path: &ExecutablePath, restricted: bool) -> io::Result<()> {
+    fn add(&self, list: AppList, path: &ExecutablePath, restricted: bool) -> io::Result<()> {
         let command = match list {
-            Field::Exclusions => automation_id::ADD_EXCLUSION,
-            Field::Suppression
-            | Field::Wake
-            | Field::Bedtime
-            | Field::DaytimeKelvin
-            | Field::MiddleKelvin
-            | Field::SleepKelvin
-            | Field::ScheduledTransitionMinutes
-            | Field::OrdinaryFadeMs
-            | Field::FocusDelayMs
-            | Field::OutputRateHz
-            | Field::PreviewSeconds
-            | Field::SolarTiming
-            | Field::Sunrise
-            | Field::Sunset
-            | Field::UseWindowsLocation
-            | Field::Coordinates
-            | Field::StartAtSignIn
-            | Field::StartMinimized
-            | Field::CheckUpdatesAutomatically
-            | Field::ManageNightLight
-            | Field::InterfaceLanguage => automation_id::ADD_APP,
+            AppList::Suppression => automation_id::ADD_APP,
+            AppList::Exclusions => automation_id::ADD_EXCLUSION,
         };
         crate::accept::picker::open_dialog(&self.automation, &self.window, self.process, command)?;
         let choice = automation_id::dialog_choice(path.as_str());
         let restriction = automation_id::dialog_restriction(path.as_str());
         if restricted {
-            if list == Field::Suppression {
+            if list == AppList::Suppression {
                 require(
                     self.automation
                         .enabled(&self.window, self.process, &choice)?
@@ -301,7 +281,7 @@ impl Check<'_> {
         Ok(())
     }
 
-    fn editor(&self, list: Field, entry: &AppEntry) -> io::Result<()> {
+    fn editor(&self, list: AppList, entry: &AppEntry) -> io::Result<()> {
         let id = automation_id::title(&automation_id::rule(list, entry, 0));
         self.show(&id)?;
         self.automation.invoke(&self.window, self.process, &id)?;
@@ -347,7 +327,7 @@ impl Check<'_> {
 
     fn cancel_edits(&mut self, first: &ExecutablePath, second: &ExecutablePath) -> io::Result<()> {
         let original = saved(self.directory)?;
-        self.editor(Field::Suppression, &entry(first, true))?;
+        self.editor(AppList::Suppression, &entry(first, true))?;
         self.automation
             .toggle(&self.window, self.process, automation_id::RULE_RESTRICTION)?;
         self.invalid_editor("clearing restriction would duplicate the global rule")?;
@@ -429,7 +409,7 @@ impl Check<'_> {
                 &self.window,
                 self.process,
                 &automation_id::title(&automation_id::rule(
-                    Field::Exclusions,
+                    AppList::Exclusions,
                     &entry(path, true),
                     0,
                 )),
@@ -446,8 +426,12 @@ impl Check<'_> {
             &format!("paths {width}x{height} app rows"),
         )?;
         for (list, label, command) in [
-            (Field::Suppression, "suppression", automation_id::ADD_APP),
-            (Field::Exclusions, "exclusion", automation_id::ADD_EXCLUSION),
+            (AppList::Suppression, "suppression", automation_id::ADD_APP),
+            (
+                AppList::Exclusions,
+                "exclusion",
+                automation_id::ADD_EXCLUSION,
+            ),
         ] {
             self.show(command)?;
             crate::accept::picker::open_dialog(
@@ -537,7 +521,7 @@ impl Check<'_> {
     fn moved(&mut self, first: Fixture, second: &Fixture) -> io::Result<()> {
         let original = first.path.clone();
         let global = entry(&original, false);
-        let remove = automation_id::remove(&automation_id::rule(Field::Suppression, &global, 0));
+        let remove = automation_id::remove(&automation_id::rule(AppList::Suppression, &global, 0));
         self.show(&remove)?;
         self.automation
             .invoke(&self.window, self.process, &remove)?;
@@ -549,7 +533,7 @@ impl Check<'_> {
         self.observe(&moved)?;
         identity::activate(&self.window, self.process)?;
         self.classification(&moved.path, false, 0)?;
-        self.editor(Field::Suppression, &entry(&original, true))?;
+        self.editor(AppList::Suppression, &entry(&original, true))?;
         crate::accept::picker::select_from(
             &self.automation,
             &self.window,
@@ -592,30 +576,10 @@ fn persisted(entry: &AppEntry, path: Option<&str>) -> bool {
         && !entry.regex
 }
 
-fn entries(input: &ConfigInput, list: Field) -> &[AppEntry] {
+fn entries(input: &ConfigInput, list: AppList) -> &[AppEntry] {
     match list {
-        Field::Exclusions => &input.exclusions,
-        Field::Suppression
-        | Field::Wake
-        | Field::Bedtime
-        | Field::DaytimeKelvin
-        | Field::MiddleKelvin
-        | Field::SleepKelvin
-        | Field::ScheduledTransitionMinutes
-        | Field::OrdinaryFadeMs
-        | Field::FocusDelayMs
-        | Field::OutputRateHz
-        | Field::PreviewSeconds
-        | Field::SolarTiming
-        | Field::Sunrise
-        | Field::Sunset
-        | Field::UseWindowsLocation
-        | Field::Coordinates
-        | Field::StartAtSignIn
-        | Field::StartMinimized
-        | Field::CheckUpdatesAutomatically
-        | Field::ManageNightLight
-        | Field::InterfaceLanguage => &input.suppression,
+        AppList::Suppression => &input.suppression,
+        AppList::Exclusions => &input.exclusions,
     }
 }
 

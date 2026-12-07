@@ -18,6 +18,7 @@ use super::configuration::ConfigurationError;
 use super::configuration::FileProblem;
 use super::icon_cache::AppIcons;
 use super::status;
+use crate::AppList;
 use crate::Config;
 use crate::ControllerSnapshot;
 use crate::DiagnosticFailure;
@@ -216,7 +217,7 @@ impl Model {
     ) -> Self {
         self.sources = sources.clone();
         for entry in self.accepted.iter().flat_map(|config| {
-            [Field::Suppression, Field::Exclusions]
+            AppList::ALL
                 .into_iter()
                 .flat_map(|list| config.entries(list))
         }) {
@@ -455,12 +456,12 @@ pub(super) enum Command {
     StopPreview,
     PreviewElapsed,
     Manual(ManualCommand),
-    Add(Field, Vec<super::file_info::AppSelection>),
+    Add(AppList, Vec<super::file_info::AppSelection>),
     Browsed(super::file_info::AppFile),
     Icons(Vec<crate::ExecutablePath>),
-    Remove(Field, usize, crate::AppEntry),
+    Remove(AppList, usize, crate::AppEntry),
     Title {
-        list: Field,
+        list: AppList,
         index: usize,
         expected: crate::AppEntry,
         title: String,
@@ -548,7 +549,7 @@ pub(super) enum Message {
     Indicator,
     Phase,
     Visibility(Visibility),
-    OpenDialog(Field),
+    OpenDialog(AppList),
     DialogClosed(ContentDialogResult),
     Choose(crate::ExecutablePath, bool),
     RestrictCandidate(crate::ExecutablePath, bool),
@@ -556,7 +557,7 @@ pub(super) enum Message {
     Browse,
     Picked(Option<super::file_info::AppFile>),
     Expand(bool),
-    OpenTitle(Field, usize, crate::AppEntry),
+    OpenTitle(AppList, usize, crate::AppEntry),
     TitleText(String),
     TitleRegex(bool),
     UseTitle,

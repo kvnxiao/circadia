@@ -35,6 +35,7 @@ pub use activity::ActivityRecord;
 #[cfg(all(windows, feature = "graph-measurement"))]
 pub use activity::ActivityWait;
 pub use config::AppEntry;
+pub use config::AppList;
 pub use config::Config;
 pub use config::ConfigInput;
 pub use config::Coordinates;
