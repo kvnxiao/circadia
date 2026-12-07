@@ -1529,7 +1529,16 @@ pub fn load(file: &str, backup: Option<&str>) -> Result<(Config, LoadReport), Un
         };
         input.set(field, value).unwrap_or_default();
     }
-    let conflicts = replace_inconsistent_groups(&mut input, &backup_value, &mut sources);
+    // Saving leaves out absent coordinates, so a backup saved with solar
+    // timing off has no coordinates key; the group check decides whether that
+    // absence is valid.
+    let backup_group_value = |field: Field| match backup.as_ref() {
+        Some(saved) if field == Field::Coordinates && !saved.entries.contains_key(&field) => {
+            Some(FieldValue::Coordinates(None))
+        }
+        _ => backup_value(field),
+    };
+    let conflicts = replace_inconsistent_groups(&mut input, &backup_group_value, &mut sources);
     let config = input.validate().unwrap_or_default();
     let solar_enabled = solar_timing_enabled(&config);
     let mut report = LoadReport {
