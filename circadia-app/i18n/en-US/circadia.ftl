@@ -47,6 +47,9 @@
 -label-not-used = Not used
 
 ### Messages
+## File names, file extensions, and example window-title patterns are string
+## literals, such as { "config.toml" }, so the pseudo-locale does not accent them.
+## Keep them unchanged in a translation.
 
 tray-settings = Open { -brand-name } settings
 tray-caption =
@@ -352,16 +355,16 @@ section-timing = Timing
 focus-delay-title = { -label-switch-delay }
 focus-delay-description = How long an app must stay focused before suppression starts or ends.
 dialog-add-title = Add apps to suppress
-dialog-add-description = Pick from apps you used recently, or browse for any .exe file.
+dialog-add-description = Pick from apps you used recently, or browse for any { ".exe" } file.
 dialog-exclude-title = Exclude apps from suppression
-dialog-exclude-description = Pick from apps you used recently, or browse for any .exe file. Excluded apps never start suppression on their own.
+dialog-exclude-description = Pick from apps you used recently, or browse for any { ".exe" } file. Excluded apps never start suppression on their own.
 dialog-recent = { -label-recently-focused }
 dialog-all-listed = Every recent app is already on your list.
 dialog-file-title = Choose an app file
 dialog-file-description = Match this file name in any folder, or choose only this installation.
 dialog-browse = Browse
-dialog-file-types = Apps (*.exe)
-dialog-already-listed = This rule for { $executable } is already on your list. Change “Only this installation” to add a different installation, or edit the existing rule. To match several window titles, use a regular expression such as minecraft|terraria.
+dialog-file-types = Apps ({ "*.exe" })
+dialog-already-listed = This rule for { $executable } is already on your list. Change “Only this installation” to add a different installation, or edit the existing rule. To match several window titles, use a regular expression such as { "minecraft|terraria" }.
 dialog-fixed = { $executable } is always excluded from automatic suppression, so it can't be added to either list.
 dialog-transient-host = { $executable } shows { -windows } panels over other apps and never becomes the focused app, so it can't be added to either list.
 dialog-add =
@@ -462,12 +465,12 @@ updates-rate-limited = Checking for updates too frequently. Please try again lat
 updates-connection-failed = Could not check for updates. Check your connection and try again.
 updates-failed = An unexpected error occurred while checking for updates. Please try again later.
 updates-unavailable = Update checking is unavailable until you restart { -brand-name }.
-updates-preview-download = Preview downloads require signing into GitHub.
+updates-preview-download = Preview downloads require signing into { -github }.
 section-feedback = Feedback
 about-report = Report a bug
-about-report-description = Open a bug report on GitHub.
+about-report-description = Open a bug report on { -github }.
 section-other-links = Other links
-about-repository = GitHub repository
+about-repository = { -github } repository
 about-contributing = Contribution guidelines
 about-license = License
 
@@ -533,14 +536,14 @@ using-default = Using the default, { $value }.
 
 banner-error-title = Settings couldn't be read
 banner-error-message =
-    config.toml { $file ->
+    { "config.toml" } { $file ->
         [missing] is missing
         [unreadable_code] can't be read (error { $file_code })
         [syntax] has a syntax error
         [syntax_line] has a syntax error on line { $file_line }
         [version] has a different format version
        *[unreadable] can't be read
-    }, and config.backup.toml { $backup ->
+    }, and { "config.backup.toml" } { $backup ->
         [missing] is missing
         [unreadable_code] can't be read (error { $backup_code })
         [syntax] has a syntax error
@@ -549,12 +552,12 @@ banner-error-message =
        *[unreadable] can't be read
     }. { -brand-name } isn't managing { -night-light } until you reset to the default settings.
 banner-paused-title = Changes aren't being saved
-banner-paused-message = Some settings in config.toml are invalid. Change each marked setting to save again. Your changes apply now but are lost when { -brand-name } quits.
+banner-paused-message = Some settings in { "config.toml" } are invalid. Change each marked setting to save again. Your changes apply now but are lost when { -brand-name } quits.
 banner-write-title = Changes are running but not saved
-banner-write-message = { -brand-name } couldn't save config.toml. Your changes apply now and are saved when a write succeeds.
+banner-write-message = { -brand-name } couldn't save { "config.toml" }. Your changes apply now and are saved when a write succeeds.
 banner-restored-title = Settings were restored from a backup
 banner-restored-message =
-    config.toml { $problem ->
+    { "config.toml" } { $problem ->
         [missing] is missing
         [unreadable_code] can't be read (error { $code })
         [syntax] has a syntax error
@@ -563,9 +566,9 @@ banner-restored-message =
        *[unreadable] can't be read
     }, so { -brand-name } restored your last saved settings.
 banner-unknown-title = Some settings were ignored
-banner-unknown-message = config.toml has settings { -brand-name } doesn't recognize: { $keys }. They're removed the next time settings are saved.
+banner-unknown-message = { "config.toml" } has settings { -brand-name } doesn't recognize: { $keys }. They're removed the next time settings are saved.
 banner-backup-title = The backup couldn't be saved
-banner-backup-message = Your settings are saved, but config.backup.toml couldn't be updated.
+banner-backup-message = Your settings are saved, but { "config.backup.toml" } couldn't be updated.
 banner-invalid-title =
     { $count ->
         [one] This change isn't applied yet
@@ -607,7 +610,7 @@ issue-body =
 
     ## Log
 
-    Attach circadia.log from the logs folder that Open folder in { -brand-name }'s crash notice opens. If the folder also has circadia.1.log, attach it too; it has the older records.
+    Attach { "circadia.log" } from the logs folder that Open folder in { -brand-name }'s crash notice opens. If the folder also has { "circadia.1.log" }, attach it too; it has the older records.
 
     The log can contain personal data, such as coordinates, executable names, file paths, and window titles. Before attaching it, remove anything you do not want to share.
 native-failure =

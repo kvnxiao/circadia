@@ -172,7 +172,7 @@ Use the [UI localization design guide](docs/design/localization.md) for shared w
 - [Shared terms](circadia-app/i18n/shared.ftl) define invariant brand names, including Circadia and GitHub, and are loaded into every language. Reference these terms without redefining them in a locale catalog. Change a brand in this shared file.
 - Terms at the start of en-US define official Windows names and repeated complete labels. Translate Windows feature names, including Night light, using the official terminology dictionary for the target locale.
 - Keep standalone event labels, such as Wake, and temperature labels, such as Daytime, consistent. Translate complete sentences for their grammar; locale-specific term forms and helper terms are allowed.
-- Preserve file names, executable names, technical codes, and values supplied through message arguments.
+- Preserve file names, executable names, error codes, and values supplied through message arguments. Write file names, file extensions, and example window-title patterns in catalog text as string literals, such as `{ "config.toml" }` and `{ "minecraft|terraria" }`, so the `qps-Ploc` pseudo-locale described below does not accent them.
 
 For assisted translation, provide the en-US catalog, shared terms, target locale, and its official Windows terminology dictionary together. The catalog comments explain how to use the terms. Run `just check` to validate catalog structure, formatting, and argument consistency.
 
@@ -188,7 +188,7 @@ let caption = fl!("manual-until", time = formatted_time);
 
 The wrapper preserves compile-time message and named-argument checks, plus pseudo-localization. Use distinct aliases when formatting multiple locales in one scope, such as `english_fl` and `pseudo_fl`. Do not call `bind_text!` with the same alias in a nested scope; the generated macro names are ambiguous.
 
-Debug builds accept `--language TAG` to override the saved language for that process. `--language qps-Ploc` selects the pseudo-locale, a test language that exposes missing translations and clipped layouts. It accents translated text, lengthens it by at least 40%, and wraps each message in square brackets. Brand names and supplied values keep their spelling and length. Release builds reject that option and exclude the pseudo-localization generator. `just test-release-text`, included in `just check`, verifies those release-build restrictions with debug assertions disabled.
+Debug builds accept `--language TAG` to override the saved language for that process. `--language qps-Ploc` selects the pseudo-locale, a test language that exposes missing translations and clipped layouts. It accents translated text, lengthens it by at least 40%, and wraps each message in square brackets. Brand names, string literals, and supplied values keep their spelling and length. Release builds reject that option and exclude the pseudo-localization generator. `just test-release-text`, included in `just check`, verifies those release-build restrictions with debug assertions disabled.
 
 Native UI Automation bounds do not establish that rendered text fits. Translation acceptance includes screenshot inspection at 100% scaling; checks above 100% remain post-MVP work. See the [localization evidence](docs/research/localization.md) for native-control language limits.
 

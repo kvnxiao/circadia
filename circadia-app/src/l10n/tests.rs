@@ -561,6 +561,89 @@ fn shared_terms_are_invariant_string_literals() {
 }
 
 #[test]
+fn english_text_references_shared_names_instead_of_writing_them() {
+    let names: Vec<&str> = fluent_syntax::parser::parse(include_str!("../../i18n/shared.ftl"))
+        .expect("shared terms parse")
+        .body
+        .into_iter()
+        .filter_map(|entry| match entry {
+            ast::Entry::Term(term) => match term.value.elements.as_slice() {
+                [
+                    ast::PatternElement::Placeable {
+                        expression:
+                            ast::Expression::Inline(ast::InlineExpression::StringLiteral { value }),
+                    },
+                ] => Some(*value),
+                _ => None,
+            },
+            ast::Entry::Message(_)
+            | ast::Entry::Comment(_)
+            | ast::Entry::GroupComment(_)
+            | ast::Entry::ResourceComment(_)
+            | ast::Entry::Junk { .. } => None,
+        })
+        .collect();
+    assert_ne!(names, Vec::<&str>::new());
+    let english = catalog("en-US");
+    let resource = fluent_syntax::parser::parse(english.as_str()).expect("catalog parses");
+    let mut text = Vec::new();
+    for entry in &resource.body {
+        let (value, attributes) = match entry {
+            ast::Entry::Message(message) => (message.value.as_ref(), &message.attributes),
+            ast::Entry::Term(term) => (Some(&term.value), &term.attributes),
+            ast::Entry::Comment(_)
+            | ast::Entry::GroupComment(_)
+            | ast::Entry::ResourceComment(_)
+            | ast::Entry::Junk { .. } => continue,
+        };
+        for pattern in value
+            .into_iter()
+            .chain(attributes.iter().map(|attribute| &attribute.value))
+        {
+            pattern_text(pattern, &mut text);
+        }
+    }
+    let written: Vec<&str> = text
+        .into_iter()
+        .filter(|text| names.iter().any(|name| text.contains(name)))
+        .collect();
+    assert_eq!(written, Vec::<&str>::new());
+}
+
+fn pattern_text<'source>(pattern: &ast::Pattern<&'source str>, text: &mut Vec<&'source str>) {
+    for element in &pattern.elements {
+        match element {
+            ast::PatternElement::TextElement { value } => text.push(value),
+            ast::PatternElement::Placeable { expression } => expression_text(expression, text),
+        }
+    }
+}
+
+fn expression_text<'source>(
+    expression: &ast::Expression<&'source str>,
+    text: &mut Vec<&'source str>,
+) {
+    match expression {
+        ast::Expression::Select { variants, .. } => {
+            for variant in variants {
+                pattern_text(&variant.value, text);
+            }
+        }
+        ast::Expression::Inline(ast::InlineExpression::Placeable { expression }) => {
+            expression_text(expression, text);
+        }
+        ast::Expression::Inline(
+            ast::InlineExpression::StringLiteral { .. }
+            | ast::InlineExpression::NumberLiteral { .. }
+            | ast::InlineExpression::FunctionReference { .. }
+            | ast::InlineExpression::MessageReference { .. }
+            | ast::InlineExpression::TermReference { .. }
+            | ast::InlineExpression::VariableReference { .. },
+        ) => {}
+    }
+}
+
+#[test]
 fn shared_brand_and_locale_feature_terms_format_together() {
     let english = Text::load_from(&FIXTURE, &LanguageTag::english()).expect("fixture loads");
     let german = Text::load_from(&FIXTURE, &german()).expect("fixture loads");
@@ -625,6 +708,32 @@ fn pseudo_locale_preserves_shared_brand_names() {
     assert!(
         notice.contains("Circadia") && notice.contains("GitHub"),
         "{notice}"
+    );
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn pseudo_locale_preserves_technical_text_in_messages() {
+    let pseudo = Text::load(&LanguageTag::pseudo()).expect("pseudo-locale loads");
+    bind_text!(fl, pseudo);
+    let paused = fl!("banner-paused-message");
+    assert!(paused.contains("config.toml"), "{paused}");
+    let backup = fl!("banner-backup-message");
+    assert!(backup.contains("config.backup.toml"), "{backup}");
+    let types = fl!("dialog-file-types");
+    assert!(types.contains("*.exe"), "{types}");
+    let listed = fl!("dialog-already-listed", executable = "game.exe");
+    assert!(listed.contains("minecraft|terraria"), "{listed}");
+    let body = fl!(
+        "issue-body",
+        version = "1.0.0",
+        build = "26300",
+        summary = "crash",
+        time = "2026-12-07"
+    );
+    assert!(
+        body.contains("circadia.log") && body.contains("circadia.1.log"),
+        "{body}"
     );
 }
 
