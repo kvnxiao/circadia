@@ -211,6 +211,11 @@ impl ControlRuntime {
         self.expected_calculation = Some(revision);
     }
 
+    /// Report whether `calculated` would consider the result `revision`.
+    pub fn awaits_calculation(&self, revision: u64) -> bool {
+        self.expected_calculation == Some(revision) && self.lifecycle != Lifecycle::Exited
+    }
+
     fn request(&self, config: &Config, now: RuntimeTime) -> CalculationRequest {
         match &self.preview {
             Some(preview) => CalculationRequest {
@@ -244,8 +249,7 @@ impl ControlRuntime {
         result: Arc<CalculationResult>,
         now: RuntimeTime,
     ) -> Result<bool, ControlError> {
-        if self.expected_calculation != Some(result.revision) || self.lifecycle == Lifecycle::Exited
-        {
+        if !self.awaits_calculation(result.revision) {
             return Ok(false);
         }
         self.expected_calculation = None;
