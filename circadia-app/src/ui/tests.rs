@@ -276,7 +276,7 @@ fn closing_settings_preserves_a_newer_selected_metadata_source() {
         (b.path.clone(), Duration::from_secs(20)),
     );
     desktop.command(settings::Command::Add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![b.clone().into()],
     ));
     desktop.settings_closed();
@@ -937,7 +937,7 @@ fn suppression_list(desktop: &Desktop) -> Vec<crate::AppEntry> {
         .configuration
         .borrow()
         .accepted()
-        .map(|config| config.entries(Field::Suppression).to_vec())
+        .map(|config| config.entries(AppList::Suppression).to_vec())
         .unwrap_or_default()
 }
 
@@ -948,7 +948,7 @@ fn an_entry_added_before_its_name_arrives_records_the_name_with_one_configure() 
     desktop.file_info = Some(client);
     desktop.command(settings::Command::Browsed(game()));
     desktop.command(settings::Command::Add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![game().into()],
     ));
     assert_eq!(
@@ -965,7 +965,7 @@ fn an_entry_added_before_its_name_arrives_records_the_name_with_one_configure() 
         .iter()
         .filter_map(|command| match command {
             ControllerCommand::Configure { config, .. } => {
-                Some(config.entries(Field::Suppression).to_vec())
+                Some(config.entries(AppList::Suppression).to_vec())
             }
             ControllerCommand::Manual(_)
             | ControllerCommand::Preview(_)
@@ -1015,7 +1015,7 @@ fn cached_names_follow_source_changes_and_new_rules_without_another_reply() {
     desktop.command(settings::Command::Browsed(a.clone()));
     desktop.command(settings::Command::Browsed(b));
     desktop.command(settings::Command::Add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![a.clone().into()],
     ));
     desktop.record_names();
@@ -1041,7 +1041,7 @@ fn cached_names_follow_source_changes_and_new_rules_without_another_reply() {
             .borrow()
             .accepted()
             .expect("config")
-            .entries(Field::Exclusions),
+            .entries(AppList::Exclusions),
         [crate::AppEntry::new("game.exe", "A")]
     );
     let revision = desktop.configuration.borrow().revision();
@@ -1056,7 +1056,7 @@ fn cached_names_follow_source_changes_and_new_rules_without_another_reply() {
 fn desktop_with_focused_game_and_terminal() -> (tempfile::TempDir, Desktop) {
     let (directory, mut desktop) = desktop_with(Some(&configuration_file("23:00")));
     let added = desktop.configuration.borrow_mut().add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![crate::AppEntry::new("cs2.exe", "cs2.exe")],
     );
     desktop.configure(added.expect("rule added"));
@@ -1188,11 +1188,11 @@ fn a_name_that_arrives_after_the_entry_was_removed_changes_nothing() {
     desktop.file_info = Some(client);
     desktop.command(settings::Command::Browsed(game()));
     desktop.command(settings::Command::Add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![game().into()],
     ));
     let removed = desktop.configuration.borrow_mut().remove(
-        Field::Suppression,
+        AppList::Suppression,
         0,
         &crate::AppEntry::new("game.exe", ""),
     );
@@ -1224,7 +1224,7 @@ fn a_browsed_executable_passes_its_path_and_stores_its_display_name() {
     };
     desktop.command(settings::Command::Browsed(notepad.clone()));
     desktop.command(settings::Command::Add(
-        Field::Suppression,
+        AppList::Suppression,
         vec![notepad.into()],
     ));
     receive_name(&mut desktop, "notepad.exe");

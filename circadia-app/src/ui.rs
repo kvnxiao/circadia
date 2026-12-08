@@ -7,6 +7,7 @@ pub(crate) mod measurement;
 mod settings;
 mod status;
 
+use crate::AppList;
 use crate::ControllerClient;
 use crate::ControllerCommand;
 use crate::ControllerSnapshot;
@@ -966,12 +967,14 @@ impl Desktop {
             })
     }
 
-    fn add(&mut self, list: Field, files: &[file_info::AppSelection]) {
+    fn add(&mut self, list: AppList, files: &[file_info::AppSelection]) {
         let entries = files.iter().map(|file| self.entry(file)).collect();
         let added = self.configuration.borrow_mut().add(list, entries);
         match added {
             Ok(changed) => self.configure(changed),
-            Err(error) => tracing::debug!(field = %list.key(), ?error, "apps not added"),
+            Err(error) => {
+                tracing::debug!(field = %Field::from(list).key(), ?error, "apps not added");
+            }
         }
     }
 
@@ -1156,13 +1159,13 @@ impl Desktop {
         let Some(config) = self.configuration.borrow().accepted().cloned() else {
             return;
         };
-        let globals: BTreeSet<String> = [Field::Suppression, Field::Exclusions]
+        let globals: BTreeSet<String> = AppList::ALL
             .into_iter()
             .flat_map(|list| config.entries(list))
             .filter(|entry| entry.path.is_none())
             .filter_map(crate::AppEntry::file_name)
             .collect();
-        let mut keep: BTreeSet<crate::ExecutablePath> = [Field::Suppression, Field::Exclusions]
+        let mut keep: BTreeSet<crate::ExecutablePath> = AppList::ALL
             .into_iter()
             .flat_map(|list| config.entries(list))
             .filter_map(|entry| entry.restriction().ok().flatten())

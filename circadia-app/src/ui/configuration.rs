@@ -1,4 +1,5 @@
 use crate::AppEntry;
+use crate::AppList;
 use crate::Config;
 use crate::ConfigStore;
 use crate::DiagnosticCategory;
@@ -221,7 +222,7 @@ impl Configuration {
             Startup::Error => "error",
         };
         let entries = self.accepted.iter().flat_map(|config| {
-            [Field::Suppression, Field::Exclusions]
+            AppList::ALL
                 .into_iter()
                 .flat_map(|list| config.entry_problems(list))
         });
@@ -293,7 +294,7 @@ impl Configuration {
             tracing::info!(key = %key, "unknown key");
         }
         let lists = self.accepted.iter().flat_map(|config| {
-            [Field::Suppression, Field::Exclusions]
+            AppList::ALL
                 .into_iter()
                 .map(|list| (list, config.entries(list), config.entry_problems(list)))
         });
@@ -302,7 +303,7 @@ impl Configuration {
             for (entry, problem) in problems.filter_map(|(entry, problem)| Some((entry, problem?)))
             {
                 tracing::info!(
-                    field = %list.key(),
+                    field = %Field::from(list).key(),
                     executable = %entry.executable,
                     problem = ?problem,
                     "invalid entry"
@@ -446,21 +447,21 @@ impl Configuration {
 
     pub(crate) fn add(
         &mut self,
-        list: Field,
+        list: AppList,
         entries: Vec<AppEntry>,
     ) -> Result<Option<Arc<Config>>, FieldErrorKind> {
         let Some(accepted) = &self.accepted else {
             return Ok(None);
         };
         let entries = accepted.add_entries(list, entries, &self.running_executable)?;
-        let changed = self.edit(vec![(list, FieldValue::Apps(entries))]);
+        let changed = self.edit(vec![(list.into(), FieldValue::Apps(entries))]);
         self.write();
         Ok(changed)
     }
 
     pub(crate) fn remove(
         &mut self,
-        list: Field,
+        list: AppList,
         index: usize,
         expected: &AppEntry,
     ) -> Option<Arc<Config>> {
@@ -470,7 +471,7 @@ impl Configuration {
             return None;
         }
         entries.remove(index);
-        let changed = self.edit(vec![(list, FieldValue::Apps(entries))]);
+        let changed = self.edit(vec![(list.into(), FieldValue::Apps(entries))]);
         self.write();
         changed
     }
@@ -495,7 +496,7 @@ impl Configuration {
             return None;
         }
         if add && !membership.included() {
-            return self.add(Field::Suppression, vec![entry]).ok().flatten();
+            return self.add(AppList::Suppression, vec![entry]).ok().flatten();
         }
         if add || !membership.removable {
             return None;
@@ -503,17 +504,17 @@ impl Configuration {
         let index = self
             .accepted
             .as_ref()?
-            .entries(Field::Suppression)
+            .entries(AppList::Suppression)
             .iter()
             .enumerate()
             .find(|(_, listed)| listed.same_rule(&entry))
             .map(|(index, _)| index)?;
-        self.remove(Field::Suppression, index, &entry)
+        self.remove(AppList::Suppression, index, &entry)
     }
 
     pub(crate) fn set_title(
         &mut self,
-        list: Field,
+        list: AppList,
         index: usize,
         expected: &AppEntry,
         title: String,
@@ -540,7 +541,7 @@ impl Configuration {
             return None;
         }
         *entries.get_mut(index)? = replacement;
-        let changed = self.edit(vec![(list, FieldValue::Apps(entries))]);
+        let changed = self.edit(vec![(list.into(), FieldValue::Apps(entries))]);
         self.write();
         changed
     }
@@ -552,7 +553,7 @@ impl Configuration {
     ) -> Option<Arc<Config>> {
         let accepted = self.accepted.as_ref()?;
         let mut edits = Vec::new();
-        for list in [Field::Suppression, Field::Exclusions] {
+        for list in AppList::ALL {
             let mut entries = accepted.entries(list).to_vec();
             let mut changed = false;
             let replacements = entries.iter_mut().filter_map(|entry| {
@@ -565,7 +566,7 @@ impl Configuration {
                 changed = true;
             }
             if changed {
-                edits.push((list, FieldValue::Apps(entries)));
+                edits.push((list.into(), FieldValue::Apps(entries)));
             }
         }
         if edits.is_empty() {

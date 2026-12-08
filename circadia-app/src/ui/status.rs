@@ -692,7 +692,7 @@ pub(super) fn menu_items(
         let regex = snapshot
             .and_then(|snapshot| snapshot.accepted.as_ref())
             .into_iter()
-            .flat_map(|config| config.entries(crate::Field::Suppression))
+            .flat_map(|config| config.entries(crate::AppList::Suppression))
             .find(|entry| {
                 entry.path.is_none() && crate::same_executable(&entry.executable, executable)
             })
