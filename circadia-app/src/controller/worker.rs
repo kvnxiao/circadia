@@ -1117,6 +1117,9 @@ impl<F: FnMut() -> Foreground> Worker<F> {
         if !self.accepted_schedule_differs() || self.driver.runtime().preview_active() {
             return Ok(());
         }
+        // A date that passed during the Preview would otherwise start a
+        // recalculation that fades this edit in instead of applying it.
+        self.schedule_window = None;
         self.recalculate(OutputUpdate::Apply, None)
     }
 
