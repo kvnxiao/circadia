@@ -779,6 +779,35 @@ fn the_switch_delay_limits_its_commit_and_a_cleared_field_sends_no_edit(
 }
 
 #[test]
+fn entry_errors_on_both_lists_are_announced_by_their_message_ids() {
+    let file = entries_file(&["game.exe", "GAME.exe"], &["tool.exe", "TOOL.exe"]);
+    let fixture = Fixture::new(Some(&file));
+    let model = fixture.model(Vec::new());
+    let messages: Vec<(String, String)> = entry_messages(&model, &english())
+        .into_iter()
+        .map(|(id, message)| (id, plain(&message)))
+        .collect();
+    let message = |list: AppList, executable: &str, occurrence: usize| {
+        automation_id::message(&automation_id::rule(
+            list,
+            &AppEntry::new(executable, ""),
+            occurrence,
+        ))
+    };
+    let game = "game.exe is on this list twice. Remove one entry.".to_owned();
+    let tool = "tool.exe is on this list twice. Remove one entry.".to_owned();
+    assert_eq!(
+        messages,
+        [
+            (message(AppList::Suppression, "game.exe", 0), game.clone()),
+            (message(AppList::Suppression, "game.exe", 1), game),
+            (message(AppList::Exclusions, "tool.exe", 0), tool.clone()),
+            (message(AppList::Exclusions, "tool.exe", 1), tool),
+        ]
+    );
+}
+
+#[test]
 fn duplicate_entries_are_marked_on_both_cards_and_removing_one_writes_the_file() {
     let file = entries_file(&["game.exe", "GAME.exe"], &[]);
     let mut fixture = Fixture::new(Some(&file));
