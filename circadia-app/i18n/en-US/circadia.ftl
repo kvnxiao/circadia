@@ -531,21 +531,37 @@ missing-note = Not in the settings file.
 using-backup = Using { $value } from your last saved settings.
 using-default = Using the default, { $value }.
 
-problem-missing = is missing
-problem-unreadable = can't be read
-problem-unreadable-code = can't be read (error { $code })
-problem-syntax = has a syntax error
-problem-syntax-line = has a syntax error on line { $line }
-problem-version = has a different format version
-
 banner-error-title = Settings couldn't be read
-banner-error-message = config.toml { $file }, and config.backup.toml { $backup }. { -brand-name } isn't managing { -night-light } until you reset to the default settings.
+banner-error-message =
+    config.toml { $file ->
+        [missing] is missing
+        [unreadable_code] can't be read (error { $file_code })
+        [syntax] has a syntax error
+        [syntax_line] has a syntax error on line { $file_line }
+        [version] has a different format version
+       *[unreadable] can't be read
+    }, and config.backup.toml { $backup ->
+        [missing] is missing
+        [unreadable_code] can't be read (error { $backup_code })
+        [syntax] has a syntax error
+        [syntax_line] has a syntax error on line { $backup_line }
+        [version] has a different format version
+       *[unreadable] can't be read
+    }. { -brand-name } isn't managing { -night-light } until you reset to the default settings.
 banner-paused-title = Changes aren't being saved
 banner-paused-message = Some settings in config.toml are invalid. Change each marked setting to save again. Your changes apply now but are lost when { -brand-name } quits.
 banner-write-title = Changes are running but not saved
 banner-write-message = { -brand-name } couldn't save config.toml. Your changes apply now and are saved when a write succeeds.
 banner-restored-title = Settings were restored from a backup
-banner-restored-message = config.toml { $problem }, so { -brand-name } restored your last saved settings.
+banner-restored-message =
+    config.toml { $problem ->
+        [missing] is missing
+        [unreadable_code] can't be read (error { $code })
+        [syntax] has a syntax error
+        [syntax_line] has a syntax error on line { $line }
+        [version] has a different format version
+       *[unreadable] can't be read
+    }, so { -brand-name } restored your last saved settings.
 banner-unknown-title = Some settings were ignored
 banner-unknown-message = config.toml has settings { -brand-name } doesn't recognize: { $keys }. They're removed the next time settings are saved.
 banner-backup-title = The backup couldn't be saved
