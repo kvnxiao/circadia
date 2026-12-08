@@ -974,18 +974,21 @@ impl Settings {
         self.graph.as_ref().and_then(Calculation::schedule)
     }
 
-    fn phase(&self) -> status::Phase {
-        let mut control = self.input.model.control(std::time::Instant::now());
+    fn control(&self, now: Instant) -> status::Control<'_> {
+        let mut control = self.input.model.control(now);
         control.schedule = control.schedule.or_else(|| self.schedule());
-        control.phase(Timestamp::now())
+        control
+    }
+
+    fn phase(&self) -> status::Phase {
+        self.control(Instant::now()).phase(Timestamp::now())
     }
 
     fn phase_motion(&self, now: Instant, current: Timestamp) -> Option<progress::Timeline> {
         if self.visibility != Visibility::Shown {
             return None;
         }
-        let mut control = self.input.model.control(now);
-        control.schedule = control.schedule.or_else(|| self.schedule());
+        let control = self.control(now);
         control.phase(current).progress?;
         let at = control.playback.unwrap_or(current);
         let segment = control
@@ -1017,10 +1020,8 @@ impl Settings {
     fn pane_header(&self, palette: &palette::Palette) -> View {
         let text = &self.input.text;
         bind_text!(fl, text);
-        let phase = self.phase();
-        let model = &self.input.model;
-        let mut control = model.control(Instant::now());
-        control.schedule = control.schedule.or_else(|| self.schedule());
+        let control = self.control(Instant::now());
+        let phase = control.phase(Timestamp::now());
         let caption = status::status_line(
             text,
             &self.input.region,
@@ -1059,9 +1060,7 @@ impl Settings {
     }
 
     fn announcement(&self) -> View {
-        let model = &self.input.model;
-        let mut control = model.control(Instant::now());
-        control.schedule = control.schedule.or_else(|| self.schedule());
+        let control = self.control(Instant::now());
         let announcement =
             status::announcement(&self.input.text, &control, self.stored(), Timestamp::now());
         hidden_announcement(

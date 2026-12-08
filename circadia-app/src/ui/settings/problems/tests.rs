@@ -130,6 +130,60 @@ fn a_configuration_error_offers_reset_and_open_folder_on_every_page_and_disables
     );
 }
 
+#[test_case(FileProblem::Missing, "is missing"; "missing")]
+#[test_case(FileProblem::Unreadable { code: None }, "can't be read"; "unreadable")]
+#[test_case(
+    FileProblem::Unreadable { code: Some(5) },
+    "can't be read (error \u{2068}0x00000005\u{2069})";
+    "unreadable with a code"
+)]
+#[test_case(FileProblem::Unusable(Unusable::Syntax { line: None }), "has a syntax error"; "syntax")]
+#[test_case(
+    FileProblem::Unusable(Unusable::Syntax { line: Some(3) }),
+    "has a syntax error on line \u{2068}3\u{2069}";
+    "syntax on a line"
+)]
+#[test_case(
+    FileProblem::Unusable(Unusable::Version),
+    "has a different format version";
+    "version"
+)]
+fn configuration_banners_describe_each_file_problem(problem: FileProblem, predicate: &str) {
+    let fixture = Fixture::new();
+    let mut model = Model::new(
+        &fixture.load(),
+        None,
+        false,
+        String::new(),
+        &BTreeMap::new(),
+    );
+    model.error = Some(crate::ui::configuration::ConfigurationError {
+        file: problem,
+        backup: problem,
+    });
+    model.restore = Some(problem);
+    let messages: BTreeMap<&str, String> =
+        banners(&model, &fixture.text, &fixture.region, Page::Schedule)
+            .into_iter()
+            .map(|banner| (banner.id, banner.message))
+            .collect();
+    assert_eq!(
+        messages.get(automation_id::BANNER_CONFIGURATION_ERROR),
+        Some(&format!(
+            "config.toml \u{2068}{predicate}\u{2069}, and config.backup.toml \
+             \u{2068}{predicate}\u{2069}. Circadia isn't managing Night light until you reset \
+             to the default settings."
+        ))
+    );
+    assert_eq!(
+        messages.get(automation_id::BANNER_RESTORED),
+        Some(&format!(
+            "config.toml \u{2068}{predicate}\u{2069}, so Circadia restored your last saved \
+             settings."
+        ))
+    );
+}
+
 #[test]
 fn a_failed_write_shows_retry_until_a_write_succeeds() {
     let fixture = Fixture::new();

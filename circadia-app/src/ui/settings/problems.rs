@@ -154,14 +154,20 @@ pub(super) fn banners(
     bind_text!(fl, text);
     let mut banners = Vec::new();
     if let Some(error) = model.error {
+        let (file, file_line, file_code) = problem(error.file);
+        let (backup, backup_line, backup_code) = problem(error.backup);
         banners.push(Banner {
             id: automation_id::BANNER_CONFIGURATION_ERROR,
             severity: InfoBarSeverity::Error,
             title: fl!("banner-error-title"),
             message: fl!(
                 "banner-error-message",
-                file = problem(text, error.file),
-                backup = problem(text, error.backup)
+                file = file,
+                file_line = file_line,
+                file_code = file_code,
+                backup = backup,
+                backup_line = backup_line,
+                backup_code = backup_code
             ),
             actions: vec![
                 (Action::Reset, fl!("action-reset")),
@@ -198,14 +204,17 @@ pub(super) fn banners(
             enabled: true,
         });
     }
-    if let Some(problem_kind) = model.restore {
+    if let Some(restore) = model.restore {
+        let (kind, line, code) = problem(restore);
         banners.push(Banner {
             id: automation_id::BANNER_RESTORED,
             severity: InfoBarSeverity::Warning,
             title: fl!("banner-restored-title"),
             message: fl!(
                 "banner-restored-message",
-                problem = problem(text, problem_kind)
+                problem = kind,
+                line = line,
+                code = code
             ),
             actions: Vec::new(),
             dismiss: Some(super::Command::DismissRestore),
@@ -383,19 +392,16 @@ fn other_pages(
     })
 }
 
-fn problem(text: &Text, problem: FileProblem) -> String {
-    bind_text!(fl, text);
+fn problem(problem: FileProblem) -> (&'static str, Option<usize>, Option<String>) {
     match problem {
-        FileProblem::Missing => fl!("problem-missing"),
-        FileProblem::Unreadable { code: Some(code) } => {
-            fl!("problem-unreadable-code", code = hex(code))
-        }
-        FileProblem::Unreadable { code: None } => fl!("problem-unreadable"),
+        FileProblem::Missing => ("missing", None, None),
+        FileProblem::Unreadable { code: None } => ("unreadable", None, None),
+        FileProblem::Unreadable { code: Some(code) } => ("unreadable_code", None, Some(hex(code))),
+        FileProblem::Unusable(Unusable::Syntax { line: None }) => ("syntax", None, None),
         FileProblem::Unusable(Unusable::Syntax { line: Some(line) }) => {
-            fl!("problem-syntax-line", line = line)
+            ("syntax_line", Some(line), None)
         }
-        FileProblem::Unusable(Unusable::Syntax { line: None }) => fl!("problem-syntax"),
-        FileProblem::Unusable(Unusable::Version) => fl!("problem-version"),
+        FileProblem::Unusable(Unusable::Version) => ("version", None, None),
     }
 }
 

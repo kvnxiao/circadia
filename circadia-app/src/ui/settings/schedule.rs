@@ -841,8 +841,7 @@ fn status_header(settings: &Settings, context: &ViewContext<Settings>) -> View {
     );
     bind_text!(fl, text);
     let palette = settings.palette();
-    let mut control = model.control(Instant::now());
-    control.schedule = control.schedule.or_else(|| settings.schedule());
+    let control = settings.control(Instant::now());
     let current = jiff::Timestamp::now();
     let phase = control.phase(current);
     let temperature = if model.management.is_on() {
