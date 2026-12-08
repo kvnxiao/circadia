@@ -327,8 +327,8 @@ fn native(model: &Model, text: &Text) -> Option<Banner> {
                 text,
                 fl!(
                     "native-failure",
-                    operation = fl!("native-operation", operation = operation.to_string()),
-                    category = fl!("native-category", category = failure.category.to_string())
+                    operation = operation.to_string(),
+                    category = failure.category.to_string()
                 ),
                 *failure,
             )

@@ -39,6 +39,10 @@ fixture-entries =
 }
 fixture-order = { $field } ({ $value } K) can't be lower than { $other_field } ({ $other } K).
 fixture-focus = { $app } was focused at { $time }
+fixture-arrival = Arrives at { $time } ({ $event ->
+    [sunrise] sunrise
+   *[sunset] sunset
+}).
 ";
 
 const FIXTURE_GERMAN: &str = "\
@@ -396,16 +400,39 @@ fn pseudo_locale_brackets_and_lengthens_the_complete_message() {
     let pseudo = Text::load(&LanguageTag::pseudo()).expect("pseudo-locale loads");
     bind_text!(english_fl, english);
     bind_text!(pseudo_fl, pseudo);
-    assert_eq!(english_fl!("tray-quit"), "Quit Circadia");
-    let translated = pseudo_fl!("tray-quit");
-    assert!(translated.starts_with('['), "{translated}");
-    assert!(translated.ends_with(']'), "{translated}");
+    assert_eq!(english_fl!("action-open-folder"), "Open folder");
+    let translated = pseudo_fl!("action-open-folder");
+    let inner = translated
+        .strip_prefix('[')
+        .and_then(|text| text.strip_suffix(']'))
+        .unwrap_or_else(|| panic!("bracketed: {translated}"));
     assert!(
-        translated.chars().count() * 5 >= "Quit Circadia".chars().count() * 7,
+        inner.chars().count() * 5 >= "Open folder".chars().count() * 7,
         "{translated}"
     );
-    assert!(!translated.contains("Quit Circadia"), "{translated}");
-    assert_eq!(english_fl!("tray-quit"), "Quit Circadia");
+    assert!(!translated.contains("Open folder"), "{translated}");
+    assert_eq!(english_fl!("action-open-folder"), "Open folder");
+}
+
+#[cfg(debug_assertions)]
+#[test]
+fn pseudo_locale_lengthens_a_select_variant_inside_a_sentence() {
+    let pseudo = Text::load_from(&FIXTURE, &LanguageTag::pseudo()).expect("fixture loads");
+    let message = pseudo.finish(pseudo.loader().get_args(
+        "fixture-arrival",
+        HashMap::from([("time", "6:00 AM"), ("event", "sunrise")]),
+    ));
+    assert!(message.contains("\u{2068}6:00 AM\u{2069}"), "{message}");
+    assert!(!message.contains("sunrise"), "{message}");
+    let translated = plain(&message.replace("\u{2068}6:00 AM\u{2069}", ""));
+    let inner = translated
+        .strip_prefix('[')
+        .and_then(|text| text.strip_suffix(']'))
+        .unwrap_or_else(|| panic!("bracketed: {message}"));
+    assert!(
+        inner.chars().count() * 5 >= "Arrives at  (sunrise).".chars().count() * 7,
+        "{message}"
+    );
 }
 
 #[cfg(debug_assertions)]
@@ -487,6 +514,7 @@ fn parity_reports_a_missing_message_and_changed_arguments() {
     assert_eq!(
         problems,
         [
+            "fixture-arrival is missing",
             "fixture-brand is missing",
             "fixture-entries uses {\"total\"} instead of {\"count\"}",
             "fixture-focus is missing",

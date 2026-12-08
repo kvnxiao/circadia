@@ -897,7 +897,7 @@ fn tray_names_share_space_without_shortening_a_small_filename(language: &str) {
     for folder in [None, Some("C:/Apps")] {
         let label = recent_label(&text, &app, &app.condition, folder);
         assert!(label.chars().count() <= 96, "{label}");
-        assert!(plain(&label).contains("(app.exe)"), "{label}");
+        assert!(label.contains("\u{2068}app.exe\u{2069}"), "{label}");
         if folder.is_some() {
             assert!(plain(&label).contains("C:/Apps"), "{label}");
         }

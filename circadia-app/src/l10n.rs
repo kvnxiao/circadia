@@ -213,7 +213,7 @@ impl Text {
     #[cfg(debug_assertions)]
     pub(crate) fn finish(&self, message: String) -> String {
         if self.pseudo {
-            return pad(&message);
+            return format!("[{message}]");
         }
         message
     }
@@ -275,34 +275,19 @@ impl InterfaceText {
     }
 }
 
+// Fluent applies the transform to each translated text element, including
+// select-expression variants, and never to supplied values or string literals
+// such as the shared brand names. The padding is added here because
+// `Text::finish` sees only the formatted message, where variant text and
+// supplied values are both inside isolation marks.
 #[cfg(debug_assertions)]
 fn pseudo_text(text: &str) -> Cow<'_, str> {
-    fluent_pseudo::transform(text, false, false)
-}
-
-// Fluent encloses each value in U+2068 and U+2069. Only text outside them is
-// translated, so the padding adds 40% of that text's length; a nested
-// pseudo-localized value is already padded. Accenting replaces each letter
-// with one character, so the transformed text is as long as the English text.
-#[cfg(debug_assertions)]
-fn pad(message: &str) -> String {
-    let mut depth = 0_usize;
-    let mut translated = 0_usize;
-    for character in message.chars() {
-        match character {
-            '\u{2068}' => depth += 1,
-            '\u{2069}' => depth = depth.saturating_sub(1),
-            _ if depth == 0 => translated += 1,
-            _ => {}
-        }
-    }
-    let padding = (translated * 2).div_ceil(5).saturating_sub(2);
-    let mut padded = String::with_capacity(message.len() + padding + 2);
-    padded.push('[');
-    padded.push_str(message);
+    let accented = fluent_pseudo::transform(text, false, false);
+    let padding = (text.chars().count() * 2).div_ceil(5);
+    let mut padded = String::with_capacity(accented.len() + padding);
+    padded.push_str(&accented);
     padded.extend((0..padding).map(|index| if index % 4 == 0 { ' ' } else { '!' }));
-    padded.push(']');
-    padded
+    Cow::Owned(padded)
 }
 
 #[cfg(test)]
