@@ -17,13 +17,13 @@ The tray opens one settings window in the same Reactor process. Closing it keeps
 
 A title bar shows Circadia's icon and name. A navigation pane shows the current phase art (the status illustration of REQ-status-display), the name Circadia, and one status line, and lists five pages together in this order: Schedule, shown first, App suppression, Transitions, Settings, and About. At a window client width of at least 800 effective pixels, the pane is expanded beside the page. Below 800 effective pixels, the pane is hidden and a hamburger menu button opens it as a left-side overlay without moving or narrowing the page. Selecting a page, pressing Escape, or clicking outside dismisses the overlay. Resizing preserves the selected page and valid edits.
 
-At 100% scaling, settings is usable on 1280×720 and 1366×768 displays, including the space occupied by the taskbar. Its initial window and dialogs fit the monitor's available desktop area. Content scrolls vertically when needed, and rows wrap or rearrange at narrower widths so labels and actions remain reachable without horizontal clipping.
+At 100% scaling, settings is usable on 1280×720 and 1366×768 displays within the desktop area that the taskbar leaves free. Its initial window and dialogs fit the monitor's available desktop area. Content scrolls vertically when needed, and rows wrap or rearrange at narrower widths so labels and actions remain reachable without horizontal clipping.
 
-Settings controls and tray commands are keyboard reachable with visible focus and accessible names. A screen reader identifies roles, values, validation, and disabled reasons. Automatic status announcements identify changes in control mode, phase, failure, and recovery. Changes only to a temperature, progress value, or playback clock do not trigger announcements; those values remain readable on demand. At 100% scaling, controls remain readable and operable without clipping labels or action targets. Verification above 100%, including moving settings between displays with different scales, is post-MVP work under [Future work](SPEC.md#future-work).
+Settings controls and tray commands are keyboard reachable with visible focus and accessible names. For screen readers, UI Automation exposes each control's role and value and the validation message of a control with invalid input. A disabled settings control's description, or text next to it in the UI Automation tree, states why it is unavailable. An announcement is a UI Automation live-region-changed event that Circadia raises for an element whose name is the announced text, or a UI Automation notification event with that text. Automatic status announcements identify changes in management (whether Circadia manages Night light), phase, failure, and recovery. Changes only to a temperature, progress value, or playback clock do not raise announcements; those values remain readable on demand. At 100% scaling, controls remain readable and operable without clipping labels or action targets. Verification above 100%, including moving settings between displays with different scales, is post-MVP work under [Future work](SPEC.md#future-work).
 
 The distributed executable and bundled runtime support direct launch and a user-created shortcut. An installer or automatic Start menu entry is unnecessary.
 
-**Permitted choices:** The exact layout, wording, and controls of settings, the tray menu, and the tooltip, within these rules and REQ-localizable-text.
+**Permitted choices:** The exact layout, wording, and controls of settings, the tray menu, and the tooltip, within these rules and REQ-localizable-text. A composite control MAY expose its validation message on its own UI Automation element instead of on the inner element that takes keyboard focus. A list item MAY expose its value through a child text element instead of its own UI Automation name.
 
 **Scenarios:**
 
@@ -33,8 +33,8 @@ The distributed executable and bundled runtime support direct launch and a user-
 - A new install starts with Start minimized on: settings opens on the Schedule page.
 - Startup restores the configuration backup with Start minimized on: only the tray icon appears.
 - The user changes Bedtime and closes settings at once: the window closes without a prompt, and the change is in the configuration file.
-- A keyboard-only user changes Wake, starts and stops Preview, and starts manual suppression: each action is reachable and announced with its state.
-- A scheduled transition changes temperature while its mode and phase stay the same: the temperature remains readable on demand without repeated status announcements. Entering the destination phase produces an announcement.
+- A keyboard-only user changes Wake, starts and stops Preview, and starts manual suppression: each action is reachable, UI Automation reports its resulting value or state, and starting manual suppression raises a status announcement of the Suppressed phase.
+- A scheduled transition changes temperature while management and phase stay the same: the temperature remains readable on demand without repeated status announcements. Entering the destination phase produces an announcement.
 - Preview starts, advances through clock and temperature values, then ends: its start is announced when the starting state begins and its end when the run ends, without announcing every changing value.
 - The controller does not start a selected Preview: the end of the run is announced together with the reason Preview is unavailable.
 - Settings is displayed at 100% scaling: every page and dialog can be scrolled through its full content, with readable labels and operable action targets.
@@ -137,7 +137,7 @@ Settings shows each problem next to its source:
 
 Failed schedule evaluation shows a non-dismissible warning with Retry when a last scheduled temperature is retained, or a non-dismissible error with Retry when control stops without one. The warning explains that the last scheduled temperature is retained; active suppression still follows REQ-schedule-evaluation-failure.
 
-A banner or field error disappears when its condition ends, except the crash notice and the restored-backup banner, which stay until the user dismisses them. Circadia does not show error popups or notifications, and it does not open settings because of an error. Errors do not disable unrelated editing, except during a configuration error and for tray toggles while saving is paused. A screen reader announces a new or changed error.
+A banner or field error disappears when its condition ends, except the crash notice and the restored-backup banner, which stay until the user dismisses them. Circadia does not show error popups or notifications, and it does not open settings because of an error. Errors do not disable unrelated editing, except during a configuration error and for tray toggles while saving is paused. Circadia announces each new or changed error.
 
 **Scenarios:**
 
@@ -149,7 +149,7 @@ A banner or field error disappears when its condition ends, except the crash not
 - Retry successfully evaluates the schedule: the schedule-failure banner disappears and recovery is announced.
 - The failure recovers: the banner disappears without user action.
 - Sign-in registration fails: the error and a retry appear at the Start at sign-in switch.
-- An error appears while a screen reader runs: the reader announces it without the user moving focus.
+- An error appears while focus stays on another control: Circadia raises an announcement of the error text.
 
 ### REQ-display-generated-curve — Display the schedule without point editing
 
@@ -176,7 +176,7 @@ On the declared reference machine, a valid schedule-setting edit updates the gra
 
 ### REQ-time-entry — Enter clock times with a segmented control
 
-Wake and Bedtime each use one control that shows the time as separate hour and minute segments, plus an AM/PM segment when the regional format uses a 12-hour clock. Activating the control opens a selection with one list per segment, each positioned at the current value, and Accept and Cancel commands. Accept applies the selected time as a settings edit and closes the selection. Cancel, Escape, or dismissing the selection closes it without changing the time. Minutes can be any whole minute from 00 through 59. The control and its lists are keyboard operable, and a screen reader announces the control's name and time.
+Wake and Bedtime each use one control that shows the time as separate hour and minute segments, plus an AM/PM segment when the regional format uses a 12-hour clock. Activating the control opens a selection with one list per segment, each positioned at the current value, and Accept and Cancel commands. Accept applies the selected time as a settings edit and closes the selection. Cancel, Escape, or dismissing the selection closes it without changing the time. Minutes can be any whole minute from 00 through 59. The control and its lists are keyboard operable, and the control's UI Automation name includes its label and time.
 
 **Scenarios:**
 
@@ -222,7 +222,7 @@ Circadia shows one static tray icon. Its tooltip follows REQ-status-display. Its
 3. A caption, Suppress while focused, that cannot be selected, followed by up to three recent installations as tray toggles under REQ-edit-executable-list. Each shows its display name and filename, with a folder when same-name installations need distinguishing. A covering suppression rule supplies a check mark; a sole title-conditioned rule supplies its title text. Restricted or overlapping rules make the toggle unavailable. A covering title-free exclusion makes it unavailable and labeled as excluded. All toggles are unavailable during a configuration error and while saving is paused, and the caption then states the reason.
 4. Quit Circadia.
 
-Menu labels change only when the state they show changes. Explorer recreation restores exactly one working icon in the existing process and requests the application refresh defined by REQ-target-recompute.
+Menu labels change only when the state they show changes. When Explorer restarts and recreates the taskbar, Circadia restores exactly one working icon in the existing process and requests the application refresh defined by REQ-target-recompute.
 
 **Scenarios:**
 
@@ -235,7 +235,7 @@ Menu labels change only when the state they show changes. Explorer recreation re
 - Only one app has had focus since Circadia started: the caption is followed by one toggle.
 - Management is off: Suppress for 1 hour is unavailable, and the toggles still work.
 - Explorer restarts: one restored icon opens its context menu, and the controller requests the current native output without restarting the process.
-- A keyboard user opens the menu: each item is reachable, and a screen reader reads its label and whether it is available.
+- A keyboard user opens the menu: each item is reachable, and UI Automation reports its label and whether it is available.
 
 ## Supporting evidence
 

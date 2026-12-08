@@ -203,10 +203,10 @@ Both native controls exposed a 0–100 range and accepted values of 25 and 75. T
 These uncertainties could change a selected approach:
 
 - Whether the fixed secondary colors and the high-contrast system colors keep every element visible in a contrast theme, and whether layouts fit without clipping at 150% and 200% scaling. The probe has not run in a contrast theme or at those scales.
-- Whether Narrator reads the time-picker list items, whose UI Automation names are empty.
+- Whether Narrator reads the time-picker list items, whose UI Automation names are empty. The interface spec permits a list item to expose its value through a child text element, and release acceptance does not verify Narrator speech. This gap therefore no longer changes the selected approach.
 - Whether the composition renderer leaves the process idle between edits. Counting context switches or process cycle time over an idle window would settle it.
 
-The isolated probe does not establish keyboard and Narrator behavior throughout Circadia, Explorer recovery with an open menu, or clean-machine deployment. Those remain application acceptance conditions; the [application harness](../../circadia-harness/README.md) describes the corresponding checks.
+The isolated probe does not establish keyboard behavior or UI Automation properties and events throughout Circadia, Explorer recovery with an open menu, or clean-machine deployment. Those remain application acceptance conditions; the [application harness](../../circadia-harness/README.md) describes the corresponding checks. Release acceptance does not verify what Narrator speaks.
 
 ## Sources
 
