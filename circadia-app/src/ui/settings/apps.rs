@@ -429,7 +429,7 @@ pub(super) fn entry_rows(model: &Model, text: &Text, list: AppList) -> Vec<Entry
                     .entries(list)
                     .iter()
                     .take(index)
-                    .filter(|other| other.scope() == entry.scope())
+                    .filter(|other| other.same_scope(entry))
                     .count(),
             ),
             detail: {
@@ -473,6 +473,14 @@ pub(super) fn entry_rows(model: &Model, text: &Text, list: AppList) -> Vec<Entry
                 }
             }),
         })
+        .collect()
+}
+
+pub(super) fn entry_messages(model: &Model, text: &Text) -> Vec<(String, String)> {
+    AppList::ALL
+        .into_iter()
+        .flat_map(|list| entry_rows(model, text, list))
+        .filter_map(|row| Some((automation_id::message(&row.id), row.error?)))
         .collect()
 }
 

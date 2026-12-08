@@ -170,11 +170,11 @@ Interface messages use Project Fluent `.ftl` files under `circadia-app/i18n/`, o
 Use the [UI localization design guide](docs/design/localization.md) for shared wording, grammar, and layout principles. Create each locale catalog from [en-US](circadia-app/i18n/en-US/circadia.ftl). Preserve message identifiers, named arguments, and selector keys that represent application states; adapt plural categories to the target language.
 
 - [Shared terms](circadia-app/i18n/shared.ftl) define invariant brand names, including Circadia and GitHub, and are loaded into every language. Reference these terms without redefining them in a locale catalog. Change a brand in this shared file.
-- Terms at the start of en-US define official Windows names and repeated complete labels. Translate Windows feature names, including Night light, using the official terminology dictionary for the target locale.
+- Terms at the start of the en-US catalog define official Windows names and repeated complete labels. Translate Windows feature names, including Night light, with the target locale's official terms from [Microsoft Terminology](https://learn.microsoft.com/globalization/reference/microsoft-terminology), Microsoft's searchable and downloadable glossary of product terms.
 - Keep standalone event labels, such as Wake, and temperature labels, such as Daytime, consistent. Translate complete sentences for their grammar; locale-specific term forms and helper terms are allowed.
 - Preserve file names, executable names, error codes, and values supplied through message arguments. Write file names, file extensions, and example window-title patterns in catalog text as string literals, such as `{ "config.toml" }` and `{ "minecraft|terraria" }`, so the `qps-Ploc` pseudo-locale described below does not accent them.
 
-For assisted translation, provide the en-US catalog, shared terms, target locale, and its official Windows terminology dictionary together. The catalog comments explain how to use the terms. Run `just check` to validate catalog structure, formatting, and argument consistency.
+For machine-assisted translation, provide the en-US catalog, the shared terms, the target locale identifier, such as `de-DE`, and that locale's Microsoft Terminology entries together. The catalog comments explain how to use the terms. Run `just check` to validate catalog structure, formatting, and argument consistency.
 
 In Rust, bind the current `Text` to a local formatting macro once per function or closure:
 

@@ -1095,6 +1095,7 @@ impl Settings {
             .into_iter()
             .map(|(name, message)| (automation_id::row(&name), message.text)),
         );
+        messages.extend(apps::entry_messages(model, text));
         let sign_in = general::current_sign_in(self)
             .message
             .map(|message| message.text);

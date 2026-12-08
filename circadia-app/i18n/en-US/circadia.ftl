@@ -2,8 +2,9 @@
 ## The invariant -brand-name and -github terms are injected from i18n/shared.ftl.
 ## Do not redefine them in locale catalogs.
 
-## Use the target locale's official Windows terminology from the translation
-## dictionary. Feature and settings names are not invariant English text.
+## Use the target locale's official Windows terminology from Microsoft Terminology
+## (https://learn.microsoft.com/globalization/reference/microsoft-terminology).
+## Feature and settings names are not invariant English text.
 -windows = Windows
 -night-light = Night light
 -windows-settings = { -windows } Settings

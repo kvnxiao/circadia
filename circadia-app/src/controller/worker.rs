@@ -30,12 +30,10 @@ use crate::NativeWake;
 use crate::PreviousWindow;
 use crate::RecentApp;
 use crate::SuppressionState;
-use crate::WindowsZone;
 use crate::elapsed_since_boot;
 use crate::read_foreground;
 use jiff::SignedDuration;
 use jiff::Timestamp;
-use jiff::civil::Time;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::collections::VecDeque;
@@ -920,6 +918,13 @@ impl<F: FnMut() -> Foreground> Worker<F> {
         Ok(())
     }
 
+    fn refresh(&self) -> Option<Timestamp> {
+        // A recalculation during a Preview requests the Preview's start again,
+        // so a date that passes during a Preview is recalculated after it ends.
+        let window = self.schedule_window.as_ref()?;
+        (!self.driver.runtime().preview_active()).then_some(window.refresh)
+    }
+
     fn apply_queued(&mut self, commands: VecDeque<Envelope>) -> io::Result<()> {
         // A command can make the schedule the output target, and evaluating
         // the schedule fails outside its calculated interval. A command can
@@ -933,10 +938,7 @@ impl<F: FnMut() -> Foreground> Worker<F> {
             .schedule_window
             .as_ref()
             .map(|window| window.usable.contains(&wall));
-        let due = self
-            .schedule_window
-            .as_ref()
-            .is_some_and(|window| wall >= window.refresh);
+        let due = self.refresh().is_some_and(|refresh| wall >= refresh);
         if usable == Some(false) {
             self.schedule_window = None;
             self.recompute(Recompute::Clock, now)?;
@@ -1005,7 +1007,10 @@ impl<F: FnMut() -> Foreground> Worker<F> {
             let date_deadline = self
                 .schedule_window
                 .as_ref()
-                .map(|window| window.refresh.min(window.usable.end));
+                .map(|window| window.usable.end)
+                .into_iter()
+                .chain(self.refresh())
+                .min();
             let date = date_deadline.map(|date| {
                 Duration::try_from(date.duration_since(now.output.wall)).unwrap_or(Duration::ZERO)
             });
@@ -1112,6 +1117,9 @@ impl<F: FnMut() -> Foreground> Worker<F> {
         if !self.accepted_schedule_differs() || self.driver.runtime().preview_active() {
             return Ok(());
         }
+        // A date that passed during the Preview would otherwise start a
+        // recalculation that fades this edit in instead of applying it.
+        self.schedule_window = None;
         self.recalculate(OutputUpdate::Apply, None)
     }
 
@@ -1167,27 +1175,15 @@ impl<F: FnMut() -> Foreground> Worker<F> {
             }
             Err(_error) => self.calculation_failed(DiagnosticOperation::ScheduleCalculation),
         }
-        self.schedule_window = None;
-        let (Ok(schedule), Some(usable)) = (&result.result, usable) else {
-            return Ok(());
-        };
-        let refresh = if schedule.next_date > wall
-            || result.request.purpose == CalculationPurpose::Schedule
-        {
-            schedule.next_date
-        } else {
-            // A recalculation during a Preview requests the Preview's start
-            // again, so its next date stays in the past.
-            match following_date(wall) {
-                Ok(date) => date,
-                Err(error) => {
-                    self.calculation_failed(DiagnosticOperation::ScheduleCalculation);
-                    self.control_error = Some(Arc::new(error.into()));
-                    usable.end
-                }
-            }
-        };
-        self.schedule_window = Some(ScheduleWindow { usable, refresh });
+        self.schedule_window = result
+            .result
+            .as_ref()
+            .ok()
+            .zip(usable)
+            .map(|(schedule, usable)| ScheduleWindow {
+                usable,
+                refresh: schedule.next_date,
+            });
         Ok(())
     }
 
@@ -1539,10 +1535,4 @@ fn time(origin: Instant) -> RuntimeTime {
         },
         uptime: elapsed_since_boot(),
     }
-}
-
-fn following_date(now: Timestamp) -> Result<Timestamp, crate::ScheduleError> {
-    let mut zone = WindowsZone::current()?;
-    let date = zone.local(now)?.date().tomorrow()?;
-    zone.boundary(date.to_datetime(Time::MIN))
 }
