@@ -429,7 +429,7 @@ pub(super) fn entry_rows(model: &Model, text: &Text, list: AppList) -> Vec<Entry
                     .entries(list)
                     .iter()
                     .take(index)
-                    .filter(|other| other.scope() == entry.scope())
+                    .filter(|other| other.same_scope(entry))
                     .count(),
             ),
             detail: {

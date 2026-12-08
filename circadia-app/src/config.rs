@@ -116,13 +116,18 @@ impl AppEntry {
         ))
     }
 
-    /// Compare a captured mutation target without its refreshable display name.
-    pub fn same_rule(&self, other: &Self) -> bool {
-        let scope = match (self.scope(), other.scope()) {
+    /// Compare scopes, or the raw executable and path when either scope is
+    /// invalid.
+    pub fn same_scope(&self, other: &Self) -> bool {
+        match (self.scope(), other.scope()) {
             (Some(left), Some(right)) => left == right,
             _ => self.executable == other.executable && self.path == other.path,
-        };
-        scope
+        }
+    }
+
+    /// Compare a captured mutation target without its refreshable display name.
+    pub fn same_rule(&self, other: &Self) -> bool {
+        self.same_scope(other)
             && self.title == other.title
             && self.regex == other.regex
             && self.wrong_type == other.wrong_type

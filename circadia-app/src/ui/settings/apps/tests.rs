@@ -808,6 +808,22 @@ fn entry_errors_on_both_lists_are_announced_by_their_message_ids() {
 }
 
 #[test]
+fn an_invalid_entry_keeps_its_message_id_without_an_earlier_invalid_entry() {
+    let ids = |suppression: &[&str]| -> Vec<String> {
+        let fixture = Fixture::new(Some(&entries_file(suppression, &[])));
+        entry_messages(&fixture.model(Vec::new()), &english())
+            .into_iter()
+            .map(|(id, _message)| id)
+            .collect()
+    };
+    let both = ids(&["C:\\Games\\game.exe", "D:\\Tools\\tool.exe"]);
+    let later = ids(&["D:\\Tools\\tool.exe"]);
+    assert_eq!(both.len(), 2);
+    assert_eq!(later.len(), 1);
+    assert_eq!(both.last(), later.last());
+}
+
+#[test]
 fn duplicate_entries_are_marked_on_both_cards_and_removing_one_writes_the_file() {
     let file = entries_file(&["game.exe", "GAME.exe"], &[]);
     let mut fixture = Fixture::new(Some(&file));
