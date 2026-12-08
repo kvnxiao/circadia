@@ -1069,9 +1069,12 @@ fn delayed_admission_uses_the_selected_schedule_instant_and_remaining_duration()
     let client = ControllerClient(Arc::clone(&worker.shared));
     let mut selection = PreviewSelection::new(Arc::new(config.clone()));
     selection.selected_at = worker.origin + Duration::from_secs(3);
-    let wall = "2026-11-19T12:00:00Z"
-        .parse()
-        .expect("selected UTC instant");
+    let wall = worker
+        .now()
+        .output
+        .wall
+        .checked_sub(jiff::SignedDuration::from_secs(2))
+        .expect("selected instant");
     selection.wall = wall;
     let receipt = client
         .submit(ControllerCommand::Preview(selection))
@@ -1235,22 +1238,11 @@ fn preview_started_is_recorded_when_playback_begins_not_when_the_run_is_pending(
     );
 }
 
-fn ended_schedule(
+fn schedule_valid_between(
     revision: u64,
     request: CalculationRequest,
-    now: RuntimeTime,
+    valid: TimeInterval,
 ) -> Arc<CalculationResult> {
-    let end = now
-        .output
-        .wall
-        .checked_sub(jiff::SignedDuration::from_hours(24))
-        .expect("schedule end");
-    let valid = TimeInterval {
-        start: end
-            .checked_sub(jiff::SignedDuration::from_hours(24))
-            .expect("schedule start"),
-        end,
-    };
     let curve = Arc::new(
         Curve::new(
             vec![
@@ -1281,7 +1273,7 @@ fn ended_schedule(
             graph: valid,
             views: vec![valid],
             preview: None,
-            next_date: end,
+            next_date: valid.end,
             solar_error: None,
             conflicts: Vec::new(),
             today: None,
@@ -1289,8 +1281,27 @@ fn ended_schedule(
     })
 }
 
-#[test]
-fn a_command_after_the_next_date_passes_waits_for_the_recalculated_schedule() {
+fn serves_now<F: FnMut() -> Foreground>(worker: &Worker<F>) -> bool {
+    let wall = worker.now().output.wall;
+    worker
+        .schedule_window
+        .as_ref()
+        .is_some_and(|window| window.usable.contains(&wall) && wall < window.refresh)
+}
+
+fn minutes_from(wall: Timestamp, minutes: i64) -> Timestamp {
+    wall.checked_add(jiff::SignedDuration::from_mins(minutes))
+        .expect("representable instant")
+}
+
+#[test_case(-2880, -1440, -1440; "after the schedule ends")]
+#[test_case(1440, 2880, 2880; "after the clock moves back before the schedule starts")]
+#[test_case(-60, 60, -1; "after the next date passes")]
+fn a_command_outside_the_schedule_window_waits_for_the_recalculated_schedule(
+    start_minutes: i64,
+    end_minutes: i64,
+    refresh_minutes: i64,
+) {
     let config = input(3400).validate().expect("config");
     let (mut worker, calculation) = ready_worker(&config);
     apply_now(
@@ -1299,23 +1310,25 @@ fn a_command_after_the_next_date_passes_waits_for_the_recalculated_schedule() {
         ControllerCommand::Manual(ManualCommand::Start),
     );
     let now = worker.now();
+    let valid = TimeInterval {
+        start: minutes_from(now.output.wall, start_minutes),
+        end: minutes_from(now.output.wall, end_minutes),
+    };
     let runtime = worker.driver.runtime_mut();
     let request = runtime
         .configure(Some(&config), OutputUpdate::Fade, now)
         .expect("configure")
         .expect("calculation requested");
     runtime.expect_calculation(u64::MAX);
-    let ended = ended_schedule(u64::MAX, request, now);
     assert!(
         runtime
-            .calculated(Arc::clone(&ended), now)
-            .expect("ended schedule applied under manual suppression")
+            .calculated(schedule_valid_between(u64::MAX, request, valid), now)
+            .expect("schedule applied under manual suppression")
     );
-    worker.next_date = ended
-        .result
-        .as_ref()
-        .ok()
-        .map(|schedule| schedule.next_date);
+    worker.schedule_window = Some(ScheduleWindow {
+        usable: valid.start..valid.end,
+        refresh: minutes_from(now.output.wall, refresh_minutes),
+    });
     let (completion, outcome) = mpsc::sync_channel(1);
     worker
         .apply_queued(VecDeque::from([Envelope {
@@ -1331,34 +1344,48 @@ fn a_command_after_the_next_date_passes_waits_for_the_recalculated_schedule() {
     });
     assert!(!worker.driver.runtime().suppression().manual());
     assert!(worker.control_error.is_none());
-    assert!(
-        worker
-            .next_date
-            .is_some_and(|date| date > worker.now().output.wall)
-    );
+    assert!(serves_now(&worker));
     calculation.shutdown().expect("calculation shutdown");
 }
 
 #[test]
-fn a_result_whose_next_date_has_passed_schedules_the_following_date() {
+fn a_preview_is_cancelled_before_commands_when_the_time_leaves_the_usable_schedule_range() {
     let config = input(3400).validate().expect("config");
     let (mut worker, calculation) = ready_worker(&config);
     apply_now(
         &mut worker,
         1,
-        ControllerCommand::Manual(ManualCommand::Start),
+        ControllerCommand::Preview(PreviewSelection::new(Arc::new(config.clone()))),
     );
+    apply_calculations(&mut worker, |runtime| runtime.preview().is_some());
+    let wall = worker.now().output.wall;
+    worker.schedule_window = Some(ScheduleWindow {
+        usable: minutes_from(wall, 1440)..minutes_from(wall, 2880),
+        refresh: minutes_from(wall, 2880),
+    });
+    worker
+        .apply_queued(VecDeque::new())
+        .expect("the controller keeps running");
+    assert!(!worker.driver.runtime().preview_active());
+    apply_calculations(&mut worker, |runtime| {
+        runtime.state() == SchedulingState::Available
+    });
+    assert!(serves_now(&worker));
+    calculation.shutdown().expect("calculation shutdown");
+}
+
+#[test]
+fn a_result_calculated_before_sleep_is_recalculated_at_the_current_time() {
+    let config = input(3400).validate().expect("config");
+    let (mut worker, calculation) = ready_worker(&config);
     let now = worker.now();
-    let runtime = worker.driver.runtime_mut();
-    let mut request = runtime
+    let mut request = worker
+        .driver
+        .runtime_mut()
         .configure(Some(&config), OutputUpdate::Fade, now)
         .expect("configure")
         .expect("calculation requested");
-    request.at = now
-        .output
-        .wall
-        .checked_sub(jiff::SignedDuration::from_hours(72))
-        .expect("request three days earlier");
+    request.at = minutes_from(now.output.wall, -4320);
     let revision = worker
         .shared
         .calculation
@@ -1376,21 +1403,52 @@ fn a_result_whose_next_date_has_passed_schedules_the_following_date() {
         assert!(Instant::now() < deadline, "calculation finished");
         std::thread::sleep(Duration::from_millis(5));
     }
-    worker.next_date = None;
-    worker.apply_calculation().expect("calculation applied");
-    let wall = worker.now().output.wall;
-    let latest = wall
-        .checked_add(jiff::SignedDuration::from_hours(25))
-        .expect("one day later");
+    worker
+        .apply_calculation()
+        .expect("the controller keeps running");
+    apply_calculations(&mut worker, |runtime| {
+        runtime.state() == SchedulingState::Available
+    });
     assert!(
         worker
-            .next_date
-            .is_some_and(|date| date > wall && date <= latest),
-        "{:?} is not within a day after {wall}",
-        worker.next_date
+            .driver
+            .runtime()
+            .calculation()
+            .is_some_and(|result| result.revision != revision)
     );
     assert!(worker.control_error.is_none());
+    assert!(serves_now(&worker));
     calculation.shutdown().expect("calculation shutdown");
+}
+
+#[test]
+fn a_worker_that_stops_on_an_error_logs_it() {
+    let directory = tempfile::tempdir().expect("directory");
+    let log = crate::log::capture(tracing::Level::INFO, || {
+        let Started { mut worker, .. } = start_at_kelvin(&directory, 250);
+        worker
+            .calculation
+            .take()
+            .expect("calculation worker")
+            .shutdown()
+            .expect("calculation shutdown");
+        let client = worker.client();
+        client
+            .submit(ControllerCommand::Recompute(Recompute::Unlock))
+            .expect("recompute submitted");
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !client.is_finished() {
+            assert!(Instant::now() < deadline, "worker did not finish");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(worker.shutdown().worker.is_err());
+    });
+    assert!(
+        log.iter().any(|record| record.starts_with(
+            "ERROR circadia_app::controller::worker: controller worker stopped error="
+        )),
+        "{log:?}"
+    );
 }
 
 fn temperatures(records: &Arc<Mutex<Records>>) -> Vec<u16> {

@@ -33,6 +33,7 @@ use crate::SuppressionState;
 use crate::WindowsZone;
 use crate::elapsed_since_boot;
 use crate::read_foreground;
+use jiff::SignedDuration;
 use jiff::Timestamp;
 use jiff::civil::Time;
 use std::cell::Cell;
@@ -40,6 +41,7 @@ use std::collections::BTreeMap;
 use std::collections::VecDeque;
 use std::fmt;
 use std::io;
+use std::ops::Range;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::OnceLock;
@@ -721,6 +723,12 @@ impl ControllerWorker {
                 let _admission = StopAdmission(Arc::clone(&shared));
                 let mut worker = Worker::new(config, runtime, shared, native, foreground);
                 let result = worker.run();
+                if let Err(error) = &result {
+                    tracing::error!(
+                        error = error as &(dyn std::error::Error + 'static),
+                        "controller worker stopped"
+                    );
+                }
                 worker.shared.request(ExitRequest::Stopped);
                 let faded = worker.fade_before_exit();
                 let exit = worker.driver.exit();
@@ -823,11 +831,16 @@ struct Worker<F> {
     configured_revision: u64,
     native_errors: BTreeMap<DiagnosticOperation, Arc<NativeFailure>>,
     control_error: Option<Arc<ControlError>>,
-    next_date: Option<Timestamp>,
+    schedule_window: Option<ScheduleWindow>,
     taskbar_epoch: Option<u64>,
     log: DiagnosticLog,
     preview_run: PreviewRun,
     foreground: F,
+}
+
+struct ScheduleWindow {
+    usable: Range<Timestamp>,
+    refresh: Timestamp,
 }
 
 #[derive(Clone, Copy)]
@@ -855,7 +868,7 @@ impl<F: FnMut() -> Foreground> Worker<F> {
             configured_revision: 0,
             native_errors: BTreeMap::new(),
             control_error: None,
-            next_date: None,
+            schedule_window: None,
             taskbar_epoch: None,
             log: DiagnosticLog::default(),
             preview_run: PreviewRun::None,
@@ -909,16 +922,28 @@ impl<F: FnMut() -> Foreground> Worker<F> {
 
     fn apply_queued(&mut self, commands: VecDeque<Envelope>) -> io::Result<()> {
         // A command can make the schedule the output target, and evaluating
-        // the schedule fails after its calculated interval ends. After sleep, a
-        // command can arrive before the resume notification, so recalculate a
-        // passed date first.
-        if self
-            .next_date
-            .is_some_and(|date| date <= self.now().output.wall)
-        {
+        // the schedule fails outside its calculated interval. A command can
+        // arrive before the resume or clock-change notification, so recompute
+        // first. Outside the usable range, recompute as for a clock change: a
+        // plain recalculation keeps a Preview, whose end then evaluates the
+        // outdated schedule.
+        let now = self.now();
+        let wall = now.output.wall;
+        let usable = self
+            .schedule_window
+            .as_ref()
+            .map(|window| window.usable.contains(&wall));
+        let due = self
+            .schedule_window
+            .as_ref()
+            .is_some_and(|window| wall >= window.refresh);
+        if usable == Some(false) {
+            self.schedule_window = None;
+            self.recompute(Recompute::Clock, now)?;
+        } else if due {
             #[cfg(feature = "graph-measurement")]
             crate::activity::record(crate::ActivityEvent::DateRecompute);
-            self.next_date = None;
+            self.schedule_window = None;
             self.recalculate(OutputUpdate::Fade, None)?;
         }
         let admission = Arc::clone(&self.shared);
@@ -977,7 +1002,11 @@ impl<F: FnMut() -> Foreground> Worker<F> {
                     None
                 }
             };
-            let date = self.next_date.map(|date| {
+            let date_deadline = self
+                .schedule_window
+                .as_ref()
+                .map(|window| window.refresh.min(window.usable.end));
+            let date = date_deadline.map(|date| {
                 Duration::try_from(date.duration_since(now.output.wall)).unwrap_or(Duration::ZERO)
             });
             let timeout = native
@@ -986,7 +1015,7 @@ impl<F: FnMut() -> Foreground> Worker<F> {
                 .chain(date)
                 .min();
             #[cfg(feature = "graph-measurement")]
-            crate::activity::record(crate::ActivityEvent::DateDeadline(self.next_date));
+            crate::activity::record(crate::ActivityEvent::DateDeadline(date_deadline));
             #[cfg(feature = "graph-measurement")]
             let timeout = if crate::activity::clock().is_some() {
                 None
@@ -1098,6 +1127,26 @@ impl<F: FnMut() -> Foreground> Worker<F> {
             return Ok(());
         };
         let now = self.now();
+        let wall = now.output.wall;
+        // The valid interval ends one ordinary fade after the last instant at
+        // which a fade toward the schedule can start and still end inside it.
+        let usable = result.result.as_ref().ok().map(|schedule| {
+            let fade = SignedDuration::from_millis(result.request.config.input().ordinary_fade_ms);
+            let end = schedule.valid.end.checked_sub(fade);
+            schedule.valid.start..end.unwrap_or(schedule.valid.start)
+        });
+        // A result can finish before sleep or a clock change and arrive after
+        // it, even when the suspend notification is missed. Recomputing as for
+        // a clock change also cancels a Preview, whose next request would
+        // otherwise repeat the outdated instant.
+        if usable
+            .as_ref()
+            .is_some_and(|usable| !usable.contains(&wall))
+            && self.driver.runtime().awaits_calculation(result.revision)
+        {
+            self.schedule_window = None;
+            return self.recompute(Recompute::Clock, now);
+        }
         if !self
             .driver
             .runtime_mut()
@@ -1118,21 +1167,27 @@ impl<F: FnMut() -> Foreground> Worker<F> {
             }
             Err(_error) => self.calculation_failed(DiagnosticOperation::ScheduleCalculation),
         }
-        self.next_date = result
-            .result
-            .as_ref()
-            .ok()
-            .map(|schedule| schedule.next_date);
-        if self.next_date.is_some_and(|date| date <= now.output.wall) {
-            match following_date(now.output.wall) {
-                Ok(next) => self.next_date = Some(next),
+        self.schedule_window = None;
+        let (Ok(schedule), Some(usable)) = (&result.result, usable) else {
+            return Ok(());
+        };
+        let refresh = if schedule.next_date > wall
+            || result.request.purpose == CalculationPurpose::Schedule
+        {
+            schedule.next_date
+        } else {
+            // A recalculation during a Preview requests the Preview's start
+            // again, so its next date stays in the past.
+            match following_date(wall) {
+                Ok(date) => date,
                 Err(error) => {
-                    self.next_date = None;
                     self.calculation_failed(DiagnosticOperation::ScheduleCalculation);
                     self.control_error = Some(Arc::new(error.into()));
+                    usable.end
                 }
             }
-        }
+        };
+        self.schedule_window = Some(ScheduleWindow { usable, refresh });
         Ok(())
     }
 
