@@ -11,6 +11,7 @@ use crate::SchedulingState;
 use crate::Target;
 use crate::TemperatureMode;
 use crate::TimeInterval;
+use crate::WindowsZone;
 use crate::controller::managed;
 use crate::native::NativeBackend;
 use circadia_winsafe::sync::WaitEvent;
@@ -1369,6 +1370,42 @@ fn a_preview_is_cancelled_before_commands_when_the_time_leaves_the_usable_schedu
     assert!(!worker.driver.runtime().preview_active());
     apply_calculations(&mut worker, |runtime| {
         runtime.state() == SchedulingState::Available
+    });
+    assert!(serves_now(&worker));
+    calculation.shutdown().expect("calculation shutdown");
+}
+
+#[test]
+fn a_date_that_passes_during_a_preview_is_recalculated_after_the_preview_ends() {
+    let config = input(3400).validate().expect("config");
+    let (mut worker, calculation) = ready_worker(&config);
+    apply_now(
+        &mut worker,
+        1,
+        ControllerCommand::Preview(PreviewSelection::new(Arc::new(config.clone()))),
+    );
+    apply_calculations(&mut worker, |runtime| runtime.preview().is_some());
+    let wall = worker.now().output.wall;
+    worker.schedule_window = Some(ScheduleWindow {
+        usable: minutes_from(wall, -60)..minutes_from(wall, 60),
+        refresh: minutes_from(wall, -1),
+    });
+    worker
+        .apply_queued(VecDeque::new())
+        .expect("the controller keeps running");
+    assert!(worker.driver.runtime().preview_active());
+    assert!(worker.schedule_window.is_some());
+    let preview = worker
+        .driver
+        .runtime()
+        .calculation()
+        .map(|result| result.revision);
+    apply_now(&mut worker, 2, ControllerCommand::StopPreview);
+    worker
+        .apply_queued(VecDeque::new())
+        .expect("the controller keeps running");
+    apply_calculations(&mut worker, |runtime| {
+        runtime.calculation().map(|result| result.revision) != preview
     });
     assert!(serves_now(&worker));
     calculation.shutdown().expect("calculation shutdown");
