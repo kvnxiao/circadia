@@ -188,7 +188,7 @@ let caption = fl!("manual-until", time = formatted_time);
 
 The wrapper preserves compile-time message and named-argument checks, plus pseudo-localization. Use distinct aliases when formatting multiple locales in one scope, such as `english_fl` and `pseudo_fl`. Do not call `bind_text!` with the same alias in a nested scope; the generated macro names are ambiguous.
 
-Debug builds accept `--language TAG` to override the saved language for that process. `--language qps-Ploc` generates accented, bracketed text with at least 40% expansion to expose missing translations and clipped layouts. Release builds reject that option and exclude the pseudo-language generator. `just test-release-text`, included in `just check`, verifies those boundaries with debug assertions disabled.
+Debug builds accept `--language TAG` to override the saved language for that process. `--language qps-Ploc` selects the pseudo-locale, a test language that exposes missing translations and clipped layouts. It accents translated text, lengthens it by at least 40%, and wraps each message in square brackets. Brand names and supplied values keep their spelling and length. Release builds reject that option and exclude the pseudo-localization generator. `just test-release-text`, included in `just check`, verifies those release-build restrictions with debug assertions disabled.
 
 Native UI Automation bounds do not establish that rendered text fits. Translation acceptance includes screenshot inspection at 100% scaling; checks above 100% remain post-MVP work. See the [localization evidence](docs/research/localization.md) for native-control language limits.
 

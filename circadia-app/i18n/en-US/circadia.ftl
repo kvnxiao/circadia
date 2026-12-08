@@ -610,8 +610,7 @@ issue-body =
     Attach circadia.log from the logs folder that Open folder in { -brand-name }'s crash notice opens. If the folder also has circadia.1.log, attach it too; it has the older records.
 
     The log can contain personal data, such as coordinates, executable names, file paths, and window titles. Before attaching it, remove anything you do not want to share.
-native-failure = { $operation } failed: { $category }
-native-operation =
+native-failure =
     { $operation ->
         [observation] Watching { -night-light } for changes
         [native_settings_read] Reading { -night-light } settings
@@ -621,9 +620,7 @@ native-operation =
         [temperature_write] Setting the color temperature
         [preview_cleanup] Clearing the { -night-light } setting that applies a temperature at once
        *[other] A { -night-light } operation
-    }
-native-category =
-    { $category ->
+    } failed: { $category ->
         [missing] { -windows }' stored { -night-light } settings are missing.
         [access_denied] access was denied.
         [invalid_data] { -windows }' stored { -night-light } settings are invalid.
