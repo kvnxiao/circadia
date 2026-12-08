@@ -4,7 +4,7 @@ spec: SPEC.md
 
 # Localization
 
-Read the shared terms and invariants in [SPEC.md](SPEC.md) before this area. Interface text is every string that settings, its dialogs, the tray menu, and the tray tooltip show, plus every accessible name and description that a screen reader announces. The interface language is the language of that text.
+Read the shared terms and invariants in [SPEC.md](SPEC.md) before this area. Interface text is every string that settings, its dialogs, the tray menu, and the tray tooltip show, plus every accessible name, description, and announcement text that UI Automation exposes. The interface language is the language of that text.
 
 The validation scenarios use pseudo-localization: a developer-only artificial test language with expanded strings that expose layout and missing-translation defects. It is an acceptance-test technique, not a user-facing translation.
 

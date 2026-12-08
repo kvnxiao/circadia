@@ -52,6 +52,18 @@ Evaluated directions that affected Circadia's behavior or feasibility. The [spec
 
 **Reevaluate when:** A new suppression source must prevent every user-started color change, including an explicit Preview request.
 
+### DEC-screen-reader-release-session — Verify screen-reader speech before each release
+
+**Disposition:** Not selected
+
+**Requirement impact:** How release acceptance verifies accessible names, validation messages, and status and error announcements.
+
+**Reason:** Circadia changes the display's color for sighted users, so screen-reader support is kept but is not a release priority. The desktop harness checks UI Automation properties and events without a manual session. Release acceptance therefore does not detect a property or event that a screen reader handles differently, such as a description that Narrator reads only on request.
+
+**Basis:** The maintainer's product preference. The [harness README](../circadia-harness/README.md) records that UI Automation checks do not establish what Narrator delivers. [Settings design support](research/settings-design-support.md) records the UI Automation events measured in Circadia and NVDA's description and live-region handling found by source inspection; it does not measure screen-reader speech.
+
+**Reevaluate when:** Screen-reader users report that an announcement or description the harness verifies is not spoken, or the desktop harness can capture Narrator or NVDA speech without a manual session.
+
 ## Daily scheduling
 
 ### DEC-arbitrary-schedule-points — Edit arbitrary points and anchor offsets
