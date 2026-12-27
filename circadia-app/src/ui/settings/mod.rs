@@ -1610,7 +1610,7 @@ impl Component for Settings {
                     .into_iter()
                     .map(|page| self.nav_item(page, marked.contains(&page))),
             )
-            .on_selected_tag_changed(context.callback(|tag: Option<Rc<str>>| {
+            .on_selection_changed(context.callback(|tag: Option<Rc<str>>| {
                 Message::Navigate(tag.as_deref().map(str::to_owned))
             }))
             .automation_id(automation_id::NAVIGATION)
