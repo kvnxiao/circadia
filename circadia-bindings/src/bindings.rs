@@ -45,6 +45,7 @@ impl windows_core::RuntimeName for Application {
 }
 unsafe impl Send for Application {}
 unsafe impl Sync for Application {}
+unsafe impl windows_core::ComposableInterface for Application {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Color {
@@ -539,6 +540,7 @@ impl windows_core::RuntimeName for DependencyObject {
 }
 unsafe impl Send for DependencyObject {}
 unsafe impl Sync for DependencyObject {}
+unsafe impl windows_core::ComposableInterface for DependencyObject {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EventHandler<T>(windows_core::IUnknown, core::marker::PhantomData<T>)
@@ -610,6 +612,7 @@ windows_core::imp::define_winrt_interface!(
     IApplication_Vtbl,
     0x06a8f4e7_1146_55af_820d_ebd55643b021
 );
+unsafe impl windows_core::ComposableInterface for IApplication {}
 impl IApplication {
     pub fn Resources(&self) -> windows_core::Result<ResourceDictionary> {
         unsafe {
@@ -1107,6 +1110,7 @@ windows_core::imp::define_winrt_interface!(
     IDependencyObject_Vtbl,
     0xe7beaee7_160e_50f7_8789_d63463f979fa
 );
+unsafe impl windows_core::ComposableInterface for IDependencyObject {}
 #[repr(C)]
 pub struct IDependencyObject_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
@@ -1152,6 +1156,7 @@ windows_core::imp::define_winrt_interface!(
     IResourceDictionary_Vtbl,
     0x1b690975_a710_5783_a6e1_15836f6186c2
 );
+unsafe impl windows_core::ComposableInterface for IResourceDictionary {}
 impl IResourceDictionary {
     pub fn MergedDictionaries(
         &self,
@@ -1361,6 +1366,7 @@ impl windows_core::RuntimeName for ResourceDictionary {
 }
 unsafe impl Send for ResourceDictionary {}
 unsafe impl Sync for ResourceDictionary {}
+unsafe impl windows_core::ComposableInterface for ResourceDictionary {}
 #[repr(transparent)]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ScalarKeyFrameAnimation(windows_core::IUnknown);
